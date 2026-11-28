@@ -72,11 +72,8 @@ export const metadata: Metadata = {
     images: ['/og-image.png'],
   },
   icons: {
-    icon: [
-      { url: '/icon', type: 'image/png', sizes: '48x48' },
-      { url: '/icon', type: 'image/png', sizes: '32x32' },
-    ],
-    apple: '/apple-icon.png',
+    icon: [{ url: '/icon.png', type: 'image/png', sizes: '32x32' }],
+    apple: [{ url: '/apple-icon', type: 'image/png', sizes: '180x180' }],
   },
   manifest: '/manifest.json',
 }

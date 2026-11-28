@@ -122,7 +122,7 @@ export function TodayIntentHub({
     setSeed((prev) => ({ mode, ...options, nonce: prev.nonce + 1 }))
   }
 
-  // Resting Home only — clear leftover deep links so refresh never dumps into dinner.
+  // Resting Home — clear leftover deep links so refresh never dumps into dinner.
   useEffect(() => {
     if (window.location.hash === '#plan-dinner') {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)

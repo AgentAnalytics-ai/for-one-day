@@ -15,7 +15,8 @@ export type KitchenSetupStatus = {
 }
 
 /**
- * Quiet one-line guide on the resting dashboard — never competes with meal panels.
+ * After dinners exist — quiet next steps only (partner, then calendar).
+ * Dinner is already the spotlighted row below; no second “Start here”.
  */
 export function KitchenSetupCard({ status }: { status: KitchenSetupStatus }) {
   const [dismissed, setDismissed] = useState(true)
@@ -30,7 +31,8 @@ export function KitchenSetupCard({ status }: { status: KitchenSetupStatus }) {
 
   const dinnerDone = status.dinnersPlanned >= 3
   const coreDone = dinnerDone && status.partnerJoined
-  if (dismissed || (coreDone && status.calendarConnected)) return null
+  // Don’t compete with Dinner & meals while dinners are still the job.
+  if (dismissed || !dinnerDone || (coreDone && status.calendarConnected)) return null
 
   const dismiss = () => {
     try {
@@ -45,14 +47,7 @@ export function KitchenSetupCard({ status }: { status: KitchenSetupStatus }) {
   let detail: string
   let href: string | undefined
 
-  if (!dinnerDone) {
-    label = status.dinnersPlanned > 0 ? `${status.dinnersPlanned} of 3 dinners` : 'Start here'
-    detail =
-      status.dinnersPlanned > 0
-        ? 'Tap Dinner & meals below when you’re ready'
-        : 'Tap Dinner & meals below to plan tonight'
-    href = undefined
-  } else if (!status.partnerJoined) {
+  if (!status.partnerJoined) {
     label = 'Next'
     detail = 'Invite your partner so you share the same wall'
     href = status.canInvite ? '/settings#household' : undefined

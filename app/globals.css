@@ -860,7 +860,27 @@
 
   .brand-icon {
     display: block;
-    max-width: none;
+    flex-shrink: 0;
+  }
+
+  .brand-menu-icon {
+    display: inline-flex;
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    line-height: 0;
+  }
+
+  .brand-menu-icon img {
+    width: 1.25rem;
+    height: 1.25rem;
+    max-width: 1.25rem;
+    max-height: 1.25rem;
+    object-fit: contain;
+    display: block;
   }
 
   .brand-mark {
@@ -870,8 +890,8 @@
   }
 
   .today-ask__icon .brand-mark {
-    width: 1.5rem;
-    height: 1.5rem;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
   /* Kitchen wall — hint is enough; buttons stay for precise taps */
@@ -1575,11 +1595,22 @@
     align-items: center;
     gap: 0.5rem;
     text-align: left;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .kitchen-setup__bar-link:hover {
+    background: rgba(250, 247, 242, 0.85);
   }
 
   .kitchen-setup__bar-link--static {
     margin: 0;
     cursor: default;
+  }
+
+  .kitchen-setup__bar-link--static:hover {
+    background: transparent;
   }
 
   .kitchen-setup__pill {

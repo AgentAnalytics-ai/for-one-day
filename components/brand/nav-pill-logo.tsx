@@ -6,7 +6,7 @@ import { SunMotif } from '@/components/brand/sun-motif'
 import { cn } from '@/lib/utils'
 
 type NavPillLogoVariant = 'premium-calm' | 'bold-brand'
-type NavPillLogoSize = 'nav' | 'hero' | 'compact'
+type NavPillLogoSize = 'nav' | 'hero' | 'wall' | 'compact'
 
 interface NavPillLogoProps {
   variant?: NavPillLogoVariant
@@ -23,6 +23,13 @@ const SIZE_STYLES: Record<
     sun: 'h-7 w-auto sm:h-8',
     pill: 'px-6 sm:px-7 py-1.5 sm:py-2',
     text: 'text-base sm:text-lg font-light',
+  },
+  /** Desktop kitchen chrome — mark leads; wordmark supports. */
+  wall: {
+    gap: 'gap-2',
+    sun: 'h-11 w-auto sm:h-12',
+    pill: 'px-7 sm:px-8 py-2',
+    text: 'text-lg sm:text-xl font-medium',
   },
   hero: {
     gap: 'gap-2 sm:gap-2.5',

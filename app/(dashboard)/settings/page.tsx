@@ -116,7 +116,8 @@ export default function SettingsPage() {
             <div>
               <h2 className="section-title text-primary-900">Kitchen tablet photos</h2>
               <p className="mt-1 text-sm text-[#5C6478]">
-                These rotate on the wall when nobody is using it.
+                Anyone in the household can add photos. They rotate on the wall when it&apos;s idle —
+                no count limit, 5MB per image.
               </p>
             </div>
             <WallGalleryManager />

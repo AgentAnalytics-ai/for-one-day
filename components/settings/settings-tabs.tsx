@@ -43,7 +43,7 @@ export function SettingsTabs({
                 : 'text-[#5C6478] hover:bg-[#FAF7F2]/70 hover:text-primary-900'
             )}
           >
-            <BrandIcon name={tab.icon} size="md" />
+            <BrandIcon name={tab.icon} size="sm" />
             <span>{tab.label}</span>
           </button>
         )

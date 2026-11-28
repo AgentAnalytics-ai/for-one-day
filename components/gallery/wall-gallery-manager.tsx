@@ -164,7 +164,9 @@ export function WallGalleryManager() {
         >
           <ImageIcon className="h-8 w-8 text-primary-900/70" strokeWidth={1.5} />
           <span className="font-serif text-lg font-medium text-primary-900">Add photos</span>
-          <span className="text-sm text-[#5C6478]">Select many at once — each photo rotates on the wall</span>
+          <span className="text-sm text-[#5C6478]">
+            Pick several at once · JPG or PNG · up to 5MB each
+          </span>
         </button>
 
         {pending.length > 0 ? (
