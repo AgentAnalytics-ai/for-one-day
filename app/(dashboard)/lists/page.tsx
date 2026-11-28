@@ -11,7 +11,7 @@ export default async function ListsPage() {
   if (!result.success) {
     return (
       <div className="mx-auto max-w-3xl space-y-6">
-        <PageHeader title="Lists" subtitle="Could not load your household lists." />
+        <PageHeader title="Groceries" subtitle="Could not load your store list." />
         <p className="text-sm text-red-700">{result.error}</p>
       </div>
     )
@@ -23,12 +23,12 @@ export default async function ListsPage() {
     <div className="lists-page-shell mx-auto flex h-full max-w-3xl flex-col gap-6 sm:gap-8">
       <ScrollReveal>
         <PageHeader
-          eyebrow={<span className="text-primary-900">Lists</span>}
-          title="Groceries & to-do"
+          eyebrow={<span className="text-primary-900">For the store</span>}
+          title="Groceries"
           subtitle={
             canEdit
-              ? 'Groceries tie to meal planning — walk-throughs add what you still need.'
-              : 'Upgrade to Pro to share groceries and to-dos with your household.'
+              ? 'What to buy — and a short to-do list for the day.'
+              : 'Upgrade to Pro to share the store list with your household.'
           }
         />
       </ScrollReveal>
@@ -47,17 +47,17 @@ export default async function ListsPage() {
             kind="shopping"
             items={shopping}
             canEdit={canEdit}
-            emptyMessage="Nothing yet — plan dinner or run a walk-through to add items."
-            addLabel="Add groceries"
+            emptyMessage="Nothing to buy — plan a meal on Home, or add what you’re out of."
+            addLabel="Add to the list"
           />
           <SharedListSection
             sectionId="todo"
-            title="To do today"
+            title="Also today"
             kind="todo"
             items={todos}
             canEdit={canEdit}
-            emptyMessage="Nothing on the list yet — add a task your household can see."
-            addLabel="Add a task for today"
+            emptyMessage="No extra tasks — keep this for errands that aren’t groceries."
+            addLabel="Add a task"
           />
         </div>
       </ScrollReveal>
@@ -65,7 +65,7 @@ export default async function ListsPage() {
       <ScrollReveal delay={150}>
         <p className="lists-page-back text-center text-sm text-[#5C6478]">
           <Link href="/dashboard" className="font-medium text-primary-900 hover:underline">
-            ← Back to Today
+            ← Home
           </Link>
         </p>
       </ScrollReveal>

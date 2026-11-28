@@ -110,7 +110,7 @@ export function MealGroceryOffer({
     if (!notice) return null
     return (
       <p className="meal-grocery-offer__notice mt-3 text-sm text-[#5C6478]" role="status">
-        {notice} Add what you need on Lists.
+        {notice} Add what you need under Groceries.
       </p>
     )
   }

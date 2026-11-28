@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Check, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { X } from 'lucide-react'
 
 const DISMISS_KEY = 'fod_kitchen_setup_dismissed'
 
@@ -16,7 +15,7 @@ export type KitchenSetupStatus = {
 }
 
 /**
- * Calm first-run checklist for household #1 — hides when done or dismissed.
+ * Quiet one-line guide on the resting dashboard — never competes with meal panels.
  */
 export function KitchenSetupCard({ status }: { status: KitchenSetupStatus }) {
   const [dismissed, setDismissed] = useState(true)
@@ -30,8 +29,8 @@ export function KitchenSetupCard({ status }: { status: KitchenSetupStatus }) {
   }, [])
 
   const dinnerDone = status.dinnersPlanned >= 3
-  const allDone = status.calendarConnected && status.partnerJoined && dinnerDone
-  if (dismissed || allDone) return null
+  const coreDone = dinnerDone && status.partnerJoined
+  if (dismissed || (coreDone && status.calendarConnected)) return null
 
   const dismiss = () => {
     try {
@@ -42,86 +41,54 @@ export function KitchenSetupCard({ status }: { status: KitchenSetupStatus }) {
     setDismissed(true)
   }
 
-  const steps: Array<{
-    id: string
-    done: boolean
-    label: string
-    detail: string
-    href?: string
-  }> = [
-    {
-      id: 'calendar',
-      done: status.calendarConnected,
-      label: 'Connect Google Calendar',
-      detail: 'See today on the wall',
-      href: status.calendarConnected
-        ? undefined
-        : status.canConnectCalendar
-          ? '/api/calendar/google/connect'
-          : '/upgrade?calendar=pro',
-    },
-    {
-      id: 'partner',
-      done: status.partnerJoined,
-      label: 'Invite your partner',
-      detail: 'One Pro for the home',
-      href: status.partnerJoined || !status.canInvite ? undefined : '/settings#household',
-    },
-    {
-      id: 'dinners',
-      done: dinnerDone,
-      label: 'Plan 3 dinners',
-      detail:
-        status.dinnersPlanned >= 3
-          ? 'This week is lined up'
-          : `${status.dinnersPlanned} of 3 this week`,
-      href: dinnerDone ? undefined : '/week#today',
-    },
-  ]
+  let label: string
+  let detail: string
+  let href: string | undefined
+
+  if (!dinnerDone) {
+    label = status.dinnersPlanned > 0 ? `${status.dinnersPlanned} of 3 dinners` : 'Start here'
+    detail =
+      status.dinnersPlanned > 0
+        ? 'Tap Dinner & meals below when you’re ready'
+        : 'Tap Dinner & meals below to plan tonight'
+    href = undefined
+  } else if (!status.partnerJoined) {
+    label = 'Next'
+    detail = 'Invite your partner so you share the same wall'
+    href = status.canInvite ? '/settings#household' : undefined
+  } else {
+    label = 'Optional'
+    detail = 'Connect Google to see what’s on today'
+    href = status.canConnectCalendar
+      ? '/api/calendar/google/connect'
+      : '/upgrade?calendar=pro'
+  }
+
+  const body = (
+    <>
+      <span className="kitchen-setup__pill">{label}</span>
+      <span className="kitchen-setup__line">{detail}</span>
+    </>
+  )
 
   return (
-    <section className="kitchen-setup kitchen-wall--animate" aria-label="Get your kitchen ready">
-      <div className="kitchen-setup__head">
-        <div>
-          <p className="kitchen-setup__label">Get your kitchen ready</p>
-          <p className="kitchen-setup__intro">Three steps so the wall works for both of you.</p>
-        </div>
-        <button type="button" onClick={dismiss} className="kitchen-setup__dismiss" aria-label="Dismiss">
-          <X className="h-4 w-4" aria-hidden />
-        </button>
-      </div>
-      <ol className="kitchen-setup__steps">
-        {steps.map((step) => {
-          const body = (
-            <>
-              <span className={cn('kitchen-setup__check', step.done && 'kitchen-setup__check--done')}>
-                {step.done ? <Check className="h-3.5 w-3.5" aria-hidden /> : null}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="kitchen-setup__step-label">{step.label}</span>
-                <span className="kitchen-setup__step-detail">{step.detail}</span>
-              </span>
-            </>
-          )
-          return (
-            <li key={step.id}>
-              {step.href && !step.done ? (
-                step.href.startsWith('/api/') ? (
-                  <a href={step.href} className="kitchen-setup__step">
-                    {body}
-                  </a>
-                ) : (
-                  <Link href={step.href} className="kitchen-setup__step">
-                    {body}
-                  </Link>
-                )
-              ) : (
-                <div className="kitchen-setup__step kitchen-setup__step--static">{body}</div>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-    </section>
+    <div className="kitchen-setup kitchen-setup--bar kitchen-wall--animate" role="status">
+      {href ? (
+        href.startsWith('/api/') ? (
+          <a href={href} className="kitchen-setup__bar-link">
+            {body}
+          </a>
+        ) : (
+          <Link href={href} className="kitchen-setup__bar-link">
+            {body}
+          </Link>
+        )
+      ) : (
+        <p className="kitchen-setup__bar-link kitchen-setup__bar-link--static">{body}</p>
+      )}
+      <button type="button" onClick={dismiss} className="kitchen-setup__dismiss" aria-label="Dismiss">
+        <X className="h-3.5 w-3.5" aria-hidden />
+      </button>
+    </div>
   )
 }

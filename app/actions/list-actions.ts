@@ -28,6 +28,8 @@ export type TodayListGlance = {
   shopping: {
     openCount: number
     previewTitles: string[]
+    /** Open grocery lines tagged to a planned meal (migration 015). */
+    fromMealsCount: number
   }
   todo: {
     openCount: number
@@ -124,20 +126,40 @@ export async function getTodayListGlance(): Promise<TodayListGlance> {
   const empty: TodayListGlance = {
     success: true,
     canEdit: false,
-    shopping: { openCount: 0, previewTitles: [] },
+    shopping: { openCount: 0, previewTitles: [], fromMealsCount: 0 },
     todo: { openCount: 0, previewTitles: [] },
   }
 
   try {
     const { supabase, familyId, canEdit } = await requireListAccess()
 
-    const { data, error } = await supabase
+    let data: Array<{
+      title: string
+      done: boolean
+      kind: string
+      sort_order: number
+      created_at: string
+      meal_plan_date?: string | null
+    }> | null = null
+    let error: { code?: string; message?: string } | null = null
+
+    ;({ data, error } = await supabase
       .from('list_items')
-      .select('title, done, kind, sort_order, created_at')
+      .select('title, done, kind, sort_order, created_at, meal_plan_date')
       .eq('family_id', familyId)
       .eq('done', false)
       .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: true }))
+
+    if (isMissingMealSourceColumn(error)) {
+      ;({ data, error } = await supabase
+        .from('list_items')
+        .select('title, done, kind, sort_order, created_at')
+        .eq('family_id', familyId)
+        .eq('done', false)
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }))
+    }
 
     if (error) {
       return { ...empty, success: false, error: error.message }
@@ -146,6 +168,7 @@ export async function getTodayListGlance(): Promise<TodayListGlance> {
     const rows = data ?? []
     const shoppingOpen = rows.filter((r) => r.kind === 'shopping')
     const todoOpen = rows.filter((r) => r.kind === 'todo')
+    const fromMealsCount = shoppingOpen.filter((r) => Boolean(r.meal_plan_date)).length
 
     return {
       success: true,
@@ -155,6 +178,7 @@ export async function getTodayListGlance(): Promise<TodayListGlance> {
         previewTitles: shoppingOpen
           .slice(0, GLANCE_PREVIEW_LIMIT)
           .map((r) => r.title),
+        fromMealsCount,
       },
       todo: {
         openCount: todoOpen.length,

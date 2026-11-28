@@ -1,22 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import {
-  Apple,
-  ArrowUp,
-  ChevronLeft,
-  ChevronRight,
-  Coffee,
-  ListChecks,
-  Loader2,
-  Mic,
-  Sandwich,
-  ShoppingBasket,
-  Sparkles,
-  UtensilsCrossed,
-  X,
-} from 'lucide-react'
+import { ArrowUp, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react'
+import { BrandIcon, type BrandIconName } from '@/components/brand/brand-icon'
+import { MarkSpark } from '@/components/brand/brand-marks'
 import type { TodayListGlance } from '@/app/actions/list-actions'
 import { askLuna, type LunaAskResult } from '@/app/actions/luna-ask-actions'
 import { GroceryRunPanel } from '@/components/dashboard/grocery-run-panel'
@@ -36,6 +23,8 @@ type TodayIntentHubProps = {
   defaultSlot: MealSlot
   canEditMeals: boolean
   listGlance: TodayListGlance | null
+  /** True while the resting dashboard is showing (ask + Dinner / Store). */
+  onRestChange?: (atRest: boolean) => void
 }
 
 type PanelMode = TodayMode | 'answer' | 'week' | 'cook'
@@ -47,11 +36,11 @@ const PANEL_LABEL: Record<PanelMode, string> = {
   cook: 'What are you cooking?',
 }
 
-const SLOT_ICON: Record<MealSlot, typeof UtensilsCrossed> = {
-  breakfast: Coffee,
-  lunch: Sandwich,
-  dinner: UtensilsCrossed,
-  snack: Apple,
+const SLOT_ICON: Record<MealSlot, BrandIconName> = {
+  breakfast: 'flame',
+  lunch: 'plate',
+  dinner: 'plate-cutlery',
+  snack: 'check',
 }
 
 type Seed = {
@@ -111,6 +100,7 @@ export function TodayIntentHub({
   defaultSlot,
   canEditMeals,
   listGlance,
+  onRestChange,
 }: TodayIntentHubProps) {
   const [seed, setSeed] = useState<Seed>({ mode: 'today', nonce: 0 })
   const [ask, setAsk] = useState('')
@@ -132,6 +122,17 @@ export function TodayIntentHub({
     setSeed((prev) => ({ mode, ...options, nonce: prev.nonce + 1 }))
   }
 
+  // Resting Home only — clear leftover deep links so refresh never dumps into dinner.
+  useEffect(() => {
+    if (window.location.hash === '#plan-dinner') {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+    }
+  }, [])
+
+  useEffect(() => {
+    onRestChange?.(seed.mode === 'today')
+  }, [seed.mode, onRestChange])
+
   const goHome = () => {
     setStatus(null)
     go('today')
@@ -147,7 +148,7 @@ export function TodayIntentHub({
           : { label: 'Cook with what I have', run: () => go('pantry') },
       }
     }
-    return { tone: 'help', text: 'I help with cooking, meals, groceries and today — try “quick dinner” or “how long to boil eggs”.' }
+    return { tone: 'help', text: 'I help with cooking, meals, and the store run — try “quick dinner” or “how long to boil eggs”.' }
   }
 
   const followLuna = (text: string, read: LunaRead) => {
@@ -242,7 +243,7 @@ export function TodayIntentHub({
       return
     }
     const mode = route.mode === 'week' ? 'meal' : route.mode
-    setStatus({ tone: 'echo', text: `“${text}” → ${describeRoute(mode, route.slot ?? defaultSlot)}` })
+    setStatus({ tone: 'echo', text: describeRoute(mode, route.slot ?? defaultSlot) })
     go(mode, { slot: route.slot, text: route.text })
   }
 
@@ -311,7 +312,7 @@ export function TodayIntentHub({
       {seed.mode !== 'today' ? (
         <button type="button" onClick={goHome} className="today-intent__back">
           <ChevronLeft className="h-4 w-4" aria-hidden />
-          Today
+          Home
         </button>
       ) : null}
 
@@ -324,6 +325,7 @@ export function TodayIntentHub({
             meals={meals}
             listGlance={listGlance}
             groceryCount={groceryCount}
+            fromMealsCount={listGlance?.shopping.fromMealsCount ?? 0}
             onMeals={() => go('cook')}
             onGroceries={() => go('groceries')}
           />
@@ -488,7 +490,7 @@ function AskBar({
       return
     }
     setListening(true)
-    onStatus({ tone: 'info', text: 'Listening… say something like “quick dinner” or “we’re out of milk”.' })
+    onStatus({ tone: 'info', text: 'Listening… try “what’s for dinner” or “we’re out of milk”.' })
     timeoutRef.current = window.setTimeout(() => recognition.stop(), LISTEN_TIMEOUT_MS)
   }
 
@@ -500,17 +502,19 @@ function AskBar({
         onSubmit()
       }}
     >
-      <Sparkles className="today-ask__icon h-5 w-5" aria-hidden />
+      <span className="today-ask__icon shrink-0" aria-hidden>
+        <MarkSpark className="h-5 w-5" />
+      </span>
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={listening ? 'Listening…' : 'Ask Luna — “Mexican all week”, “how long to bake chicken”'}
+        placeholder={listening ? 'Listening…' : 'What’s for dinner? Or ask anything kitchen…'}
         className="today-ask__input"
         autoComplete="off"
         enterKeyHint="go"
         maxLength={160}
-        aria-label="Ask Luna about meals, groceries or today"
+        aria-label="Ask about dinner, groceries, or cooking"
       />
       {canListen ? (
         <button
@@ -520,7 +524,7 @@ function AskBar({
           aria-label={listening ? 'Stop listening' : 'Speak'}
           aria-pressed={listening}
         >
-          <Mic className="h-5 w-5" aria-hidden />
+          <BrandIcon name="mic" size="xs" className="today-ask__mic" />
         </button>
       ) : null}
       <button
@@ -529,7 +533,11 @@ function AskBar({
         className="today-ask__button today-ask__button--go"
         aria-label={busy ? 'Luna is reading' : 'Go'}
       >
-        {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : <ArrowUp className="h-5 w-5" aria-hidden />}
+        {busy ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        ) : (
+          <ArrowUp className="h-4 w-4" aria-hidden />
+        )}
       </button>
     </form>
   )
@@ -550,11 +558,10 @@ function CookPicker({
       <p className="today-cook__prompt">What are you cooking?</p>
       {MEAL_SLOTS.map((s) => {
         const title = meals[s]
-        const Icon = SLOT_ICON[s]
         return (
           <button key={s} type="button" onClick={() => onPick(s)} className="today-now__row">
             <span className="today-now__icon">
-              <Icon className="h-5 w-5" aria-hidden />
+              <BrandIcon name={SLOT_ICON[s]} size="xl" />
             </span>
             <span className="today-now__body">
               <span className="today-now__label">
@@ -584,69 +591,76 @@ function TodayNowPanel({
   meals,
   listGlance,
   groceryCount,
+  fromMealsCount,
   onMeals,
   onGroceries,
 }: {
   meals: DayMeals
   listGlance: TodayListGlance | null
   groceryCount: number
+  fromMealsCount: number
   onMeals: () => void
   onGroceries: () => void
 }) {
-  // Planned names live in the side card; this row is the next thing to do about them.
+  // Two jobs only — cook, or go to the store. To-dos live under Groceries.
   const plannedCount = MEAL_SLOTS.filter((s) => meals[s]).length
-
-  const todoCount = listGlance?.todo.openCount ?? 0
-  const todoDetail = (listGlance?.todo.previewTitles ?? []).join(' · ')
+  const nextPlanned = MEAL_SLOTS.map((s) => meals[s]).find(Boolean)
+  const emptyTonight = plannedCount === 0
+  const storeDetail =
+    fromMealsCount > 0
+      ? `${fromMealsCount} from your meals${groceryCount > fromMealsCount ? ` · ${groceryCount} total` : ''} — check off as you shop`
+      : groceryCount > 0
+        ? 'Check off as you shop'
+        : plannedCount > 0
+          ? 'Add what you’re out of — or pull from Week'
+          : 'Dinner first — the list fills as you plan'
 
   return (
     <div className="today-now kitchen-wall--animate">
-      <button type="button" onClick={onMeals} className="today-now__row">
-        <span className="today-now__icon">
-          <UtensilsCrossed className="h-5 w-5" aria-hidden />
+      <button
+        type="button"
+        onClick={onMeals}
+        className={cn('today-now__row', emptyTonight && 'today-now__row--spotlight')}
+      >
+        <span className={cn('today-now__icon', emptyTonight && 'today-now__icon--spotlight')}>
+          <BrandIcon name="plate" size="xl" />
         </span>
         <span className="today-now__body">
-          <span className="today-now__label">Meals</span>
-          <span className="today-now__title">{plannedCount > 0 ? 'Ready to cook' : 'What are you cooking?'}</span>
+          <span className="today-now__label">Dinner & meals</span>
+          <span className="today-now__title">{plannedCount > 0 ? 'Ready to cook' : 'What’s for dinner?'}</span>
           <span className="today-now__detail">
             {plannedCount > 0
-              ? `${plannedCount} planned today — pick one for the steps`
-              : 'Breakfast, lunch, dinner or a snack'}
+              ? nextPlanned
+                ? `${nextPlanned}${plannedCount > 1 ? ` · +${plannedCount - 1} more` : ''}`
+                : `${plannedCount} planned — pick one`
+              : 'Tap to pick a meal, or ask Luna above'}
           </span>
         </span>
         <ChevronRight className="today-now__chevron h-5 w-5" aria-hidden />
       </button>
 
       {listGlance?.success ? (
-        <>
-          <button type="button" onClick={onGroceries} className="today-now__row">
-            <span className="today-now__icon">
-              <ShoppingBasket className="h-5 w-5" aria-hidden />
+        <button
+          type="button"
+          onClick={onGroceries}
+          className={cn('today-now__row', emptyTonight && 'today-now__row--quiet')}
+        >
+          <span className="today-now__icon">
+            <BrandIcon name="basket" size="xl" />
+          </span>
+          <span className="today-now__body">
+            <span className="today-now__label">Store run</span>
+            <span className={cn('today-now__title', groceryCount === 0 && 'today-now__title--muted')}>
+              {groceryCount > 0
+                ? fromMealsCount > 0
+                  ? `${groceryCount} to buy · from meals`
+                  : `${groceryCount} to buy`
+                : 'List is clear'}
             </span>
-            <span className="today-now__body">
-              <span className="today-now__label">Groceries</span>
-              <span className={cn('today-now__title', groceryCount === 0 && 'today-now__title--muted')}>
-                {groceryCount > 0 ? `${groceryCount} to buy` : 'Nothing to buy'}
-              </span>
-              <span className="today-now__detail">Check off in the store, or add what you’re out of</span>
-            </span>
-            <ChevronRight className="today-now__chevron h-5 w-5" aria-hidden />
-          </button>
-
-          <Link href="/lists" className="today-now__row">
-            <span className="today-now__icon">
-              <ListChecks className="h-5 w-5" aria-hidden />
-            </span>
-            <span className="today-now__body">
-              <span className="today-now__label">To-dos</span>
-              <span className={cn('today-now__title', todoCount === 0 && 'today-now__title--muted')}>
-                {todoCount > 0 ? `${todoCount} open` : 'All clear'}
-              </span>
-              {todoDetail ? <span className="today-now__detail">{todoDetail}</span> : null}
-            </span>
-            <ChevronRight className="today-now__chevron h-5 w-5" aria-hidden />
-          </Link>
-        </>
+            <span className="today-now__detail">{storeDetail}</span>
+          </span>
+          <ChevronRight className="today-now__chevron h-5 w-5" aria-hidden />
+        </button>
       ) : null}
     </div>
   )

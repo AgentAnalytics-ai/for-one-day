@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, ChevronRight } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import { BrandIcon } from '@/components/brand/brand-icon'
 import type { TodayScheduleGlance } from '@/app/actions/calendar-actions'
 import type { HouseholdScheduleEvent } from '@/lib/calendar-merge'
 import { cn } from '@/lib/utils'
@@ -43,11 +44,11 @@ export function TodayDayAgenda({ glance }: { glance: TodayScheduleGlance | null 
   const hidden = all.length - visible.length
 
   return (
-    <section className="today-agenda kitchen-wall--animate" aria-label="Today’s calendar">
+    <section className="today-agenda kitchen-wall--animate" aria-label="On the calendar today">
       <Link href="/week#today" className="today-agenda__head">
         <span className="today-agenda__label">
-          <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-          Today
+          <BrandIcon name="calendar" size="md" />
+          On today
         </span>
         {all.length > 0 ? (
           <span className="today-agenda__count">

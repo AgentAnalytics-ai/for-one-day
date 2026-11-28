@@ -126,7 +126,7 @@ export function SubscriptionUpgrade({ currentTier, className = '' }: Subscriptio
     pro: [
       'AI meal help for your home',
       'Shared lists and meal plans',
-      'Google Calendar on Today',
+      'Google Calendar on Home',
       'Priority support',
     ],
     lifetime: [

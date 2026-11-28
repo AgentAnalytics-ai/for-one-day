@@ -20,7 +20,7 @@ type GroceryRunPanelProps = {
 }
 
 /**
- * Grocery run — check items off in the store, add what's missing. Full list lives on Lists.
+ * Store run — check items off as you shop. Full list lives under Groceries.
  */
 export function GroceryRunPanel({ canEdit, initialDraft = '', onCountChange }: GroceryRunPanelProps) {
   const [items, setItems] = useState<ListItem[] | null>(null)
@@ -83,9 +83,9 @@ export function GroceryRunPanel({ canEdit, initialDraft = '', onCountChange }: G
   return (
     <article className="today-glance-card kw-dinner-glance-card kitchen-wall--animate p-4 sm:p-5 lg:p-6">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="section-label">Grocery run</p>
+        <p className="section-label">Store run</p>
         <Link href="/lists#groceries" className="tap-link -my-2 -mr-2">
-          Full list →
+          All groceries →
         </Link>
       </div>
 

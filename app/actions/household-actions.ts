@@ -52,7 +52,7 @@ export type HouseholdSettings = {
   canInvite: boolean
 }
 
-export const MAX_KITCHEN_RULES_CHARS = 200
+const MAX_KITCHEN_RULES_CHARS = 200
 
 export type HouseholdTimeContext = {
   success: boolean

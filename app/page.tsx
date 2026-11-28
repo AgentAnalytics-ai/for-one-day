@@ -41,7 +41,7 @@ export default async function HomePage() {
 
             <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
               <Link href="/auth/signup" className="btn-primary touch-tablet gap-2 px-8 py-3.5 text-base">
-                Start with Today
+                Start at Home
                 <ArrowIcon />
               </Link>
               <Link href="/auth/login" className="btn-secondary touch-tablet px-8 py-3.5 text-base">
@@ -230,14 +230,14 @@ export default async function HomePage() {
         <RevealOnScroll>
           <div className="mx-auto max-w-3xl text-center">
             <h2 className="text-3xl font-serif font-light text-primary-900 md:text-4xl">
-              Start with Today
+              Start at Home
             </h2>
             <p className="mx-auto mt-4 max-w-lg text-[#5C6478]">
               Set up your home&apos;s daily plan free. Add family photos for the wall whenever you&apos;re ready.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Link href="/auth/signup" className="btn-primary touch-tablet px-8 py-3.5 text-base">
-                Start with Today
+                Start at Home
               </Link>
               <Link href="#pricing" className="btn-secondary touch-tablet px-8 py-3.5 text-base">
                 See plans
@@ -302,7 +302,7 @@ function PricingTable() {
           'See Today, Lists, and This week',
           'Kitchen wall photo slideshow',
         ]}
-        cta="Start with Today"
+        cta="Start at Home"
         href="/auth/signup"
         popular={false}
       />

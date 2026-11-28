@@ -137,14 +137,18 @@ export function routeTodayIntent(raw: string): TodayIntentRoute {
   if (GROCERIES.test(lower) || (NEED.test(lower) && !slot && !MEAL_WORDS.test(lower))) {
     return { mode: 'groceries', text: stripGroceryLead(text) }
   }
-  if (TODAY.test(lower) && !slot) {
-    return { mode: 'today' }
-  }
-  if (MULTI_DAY.test(lower)) {
+  // Week beats calendar for meal asks: "today and next week" / "eat this week".
+  // But "what's on this week" is the agenda — not a meal plan.
+  const scheduleOnly = TODAY.test(lower) && !slot && !MEAL_WORDS.test(lower)
+  if (MULTI_DAY.test(lower) && !scheduleOnly) {
     const slots = SLOT_PATTERNS.filter(([s, re]) => s !== 'snack' && re.test(lower.replace(/\btonight\b/, ''))).map(
       ([s]) => s
     )
     return { mode: 'week', text, beyondWeek: BEYOND_WEEK.test(lower), slots }
+  }
+  // "What's on today" → calendar. "What should I eat today" → meal (has eat/cook/ideas).
+  if (scheduleOnly) {
+    return { mode: 'today' }
   }
   return { mode: 'meal', slot, text }
 }

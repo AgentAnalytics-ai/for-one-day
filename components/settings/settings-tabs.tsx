@@ -1,15 +1,16 @@
 'use client'
 
+import { BrandIcon, type BrandIconName } from '@/components/brand/brand-icon'
 import { cn } from '@/lib/utils'
 
 export type SettingsTabId = 'household' | 'photos' | 'profile' | 'billing' | 'account'
 
-const TABS: { id: SettingsTabId; label: string }[] = [
-  { id: 'household', label: 'Household' },
-  { id: 'photos', label: 'Photos' },
-  { id: 'profile', label: 'Profile' },
-  { id: 'billing', label: 'Plan' },
-  { id: 'account', label: 'Account' },
+const TABS: { id: SettingsTabId; label: string; icon: BrandIconName }[] = [
+  { id: 'household', label: 'Household', icon: 'household' },
+  { id: 'photos', label: 'Photos', icon: 'photo' },
+  { id: 'profile', label: 'Profile', icon: 'calendar' },
+  { id: 'billing', label: 'Plan', icon: 'check' },
+  { id: 'account', label: 'Account', icon: 'key' },
 ]
 
 export function SettingsTabs({
@@ -21,7 +22,7 @@ export function SettingsTabs({
 }) {
   return (
     <nav
-      className="mb-6 flex gap-0.5 overflow-x-auto rounded-2xl border border-[#E7E2DA] bg-[#FAF7F2]/90 p-1 scrollbar-hide"
+      className="mb-6 flex gap-0.5 overflow-x-auto rounded-2xl border border-[#E7E2DA] bg-white/70 p-1 scrollbar-hide"
       aria-label="Family settings"
       role="tablist"
     >
@@ -35,14 +36,15 @@ export function SettingsTabs({
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'min-w-[4.5rem] flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-300 ease-out',
+              'flex min-w-[4.75rem] flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-sm font-semibold transition-all duration-300 ease-out sm:flex-row sm:gap-2.5 sm:px-3',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-700 focus-visible:ring-offset-2',
               isActive
-                ? 'bg-primary-900 text-white shadow-sm'
-                : 'text-[#5C6478] hover:bg-white/80 hover:text-primary-900'
+                ? 'bg-[#FAF7F2] text-primary-900 shadow-sm ring-1 ring-[#E7E2DA]'
+                : 'text-[#5C6478] hover:bg-[#FAF7F2]/70 hover:text-primary-900'
             )}
           >
-            {tab.label}
+            <BrandIcon name={tab.icon} size="md" />
+            <span>{tab.label}</span>
           </button>
         )
       })}

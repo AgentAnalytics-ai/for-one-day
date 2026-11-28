@@ -1,11 +1,10 @@
-import Link from 'next/link'
 import { TodayHeroClock } from '@/components/dashboard/today-hero-clock'
 import { HouseholdTimezonePrompt } from '@/components/dashboard/household-timezone-prompt'
 import { WallPhotoFrame } from '@/components/dashboard/wall-photo-frame'
 import { MemoryPhoneLink } from '@/components/dashboard/memory-phone-link'
-import { TodayIntentHub } from '@/components/dashboard/today-intent-hub'
+import { HomeMainStage } from '@/components/dashboard/home-main-stage'
 import { TodayDayAgenda } from '@/components/dashboard/today-day-agenda'
-import { KitchenSetupCard, type KitchenSetupStatus } from '@/components/dashboard/kitchen-setup-card'
+import type { KitchenSetupStatus } from '@/components/dashboard/kitchen-setup-card'
 import { TodayPlannedCard } from '@/components/dashboard/today-planned-card'
 import type { TodayScheduleGlance } from '@/app/actions/calendar-actions'
 import type { TodayListGlance } from '@/app/actions/list-actions'
@@ -23,7 +22,7 @@ type TodayGlanceHubProps = {
 }
 
 /**
- * Today hub — clock, one ask line with four starting points; photo and today's calendar on the side.
+ * Home — clock, one ask, what’s next to cook or buy; photo and today’s calendar beside.
  */
 export function TodayGlanceHub({
   householdName,
@@ -48,7 +47,7 @@ export function TodayGlanceHub({
           {householdName ? (
             <p className="today-glance-eyebrow text-[11px] font-medium text-[#5C6478] sm:text-xs">
               <span className="font-semibold uppercase tracking-[0.12em] text-[#5C6478]/70">
-                At home
+                Kitchen
               </span>
               {' · '}
               <span>{householdName}</span>
@@ -58,23 +57,14 @@ export function TodayGlanceHub({
         </header>
 
         <div className="today-glance-body">
-          <div className="today-glance-main">
-            {setupStatus ? <KitchenSetupCard status={setupStatus} /> : null}
-            <TodayIntentHub
-              planDate={mealGlance?.planDate ?? ''}
-              initialMeals={mealGlance?.meals ?? null}
-              defaultSlot={mealGlance?.defaultSlot ?? 'dinner'}
-              canEditMeals={Boolean(mealGlance?.canEdit)}
-              listGlance={listGlance}
-            />
-
-            <Link
-              href="/week#focus"
-              className="today-glance-focus block text-center font-serif text-sm italic text-[#5C6478] transition-colors hover:text-primary-900 sm:text-base"
-            >
-              Be present at dinner — phones away.
-            </Link>
-          </div>
+          <HomeMainStage
+            planDate={mealGlance?.planDate ?? ''}
+            initialMeals={mealGlance?.meals ?? null}
+            defaultSlot={mealGlance?.defaultSlot ?? 'dinner'}
+            canEditMeals={Boolean(mealGlance?.canEdit)}
+            listGlance={listGlance}
+            setupStatus={setupStatus}
+          />
 
           <div className="today-glance-side">
             <WallPhotoFrame />

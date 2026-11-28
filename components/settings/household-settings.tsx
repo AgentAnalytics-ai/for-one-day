@@ -6,7 +6,6 @@ import {
   cancelHouseholdInvitation,
   getHouseholdSettings,
   inviteHouseholdMember,
-  MAX_KITCHEN_RULES_CHARS,
   setHouseholdTimezone,
   updateHouseholdName,
   updateKitchenRules,
@@ -195,7 +194,7 @@ export function HouseholdSettings() {
             type="text"
             value={rulesDraft}
             onChange={(e) => setRulesDraft(e.target.value)}
-            maxLength={MAX_KITCHEN_RULES_CHARS}
+            maxLength={200}
             placeholder="Gluten free, no peanuts"
             className="field-input text-base"
           />
@@ -278,7 +277,7 @@ export function HouseholdSettings() {
           Home timezone
         </div>
         <p className="mb-3 text-xs leading-relaxed text-[#5C6478]">
-          Today, meals, and your week use this clock for everyone at home.
+          Home, meals, and your week use this clock for everyone at home.
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-[12rem] flex-1">
@@ -309,7 +308,7 @@ export function HouseholdSettings() {
             Wall shows {timezoneLabel(household.timezone)} time.
           </p>
         ) : (
-          <p className="mt-2 text-xs text-amber-800">Confirm your home clock on Today or here.</p>
+          <p className="mt-2 text-xs text-amber-800">Confirm your home clock on Home or here.</p>
         )}
         {timezoneError ? <p className="mt-2 text-sm text-red-700">{timezoneError}</p> : null}
       </div>

@@ -104,7 +104,7 @@ export function DinnerWalkthrough({
             disabled={isPending}
             className="touch-tablet btn-primary flex flex-[2] items-center justify-center py-3 text-base"
           >
-            {isPending ? 'Saving…' : 'Set for tonight & add to Lists'}
+            {isPending ? 'Saving…' : 'Set for tonight & add to Groceries'}
           </button>
         )}
       </div>
@@ -180,7 +180,7 @@ export function DinnerWalkthrough({
               disabled={isPending}
               className="btn-secondary w-full text-sm"
             >
-              Just add to Lists
+              Just add to Groceries
             </button>
           ) : null}
           <button

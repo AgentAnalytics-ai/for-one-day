@@ -4,11 +4,12 @@ import Link from 'next/link'
 import { signOut } from '@/app/auth/actions'
 import { usePathname } from 'next/navigation'
 import { useState, useRef, useEffect, useMemo } from 'react'
+import { BrandIcon } from '@/components/brand/brand-icon'
+import { MarkBasket, MarkHome, MarkWeek } from '@/components/brand/brand-marks'
 import { NavPillLogo } from '@/components/brand/nav-pill-logo'
 import { HouseholdChrome } from '@/components/dashboard/household-chrome'
 import { AppTabBar, type AppTabItem } from '@/components/ui/app-tab-bar'
 import type { HouseholdSettings } from '@/app/actions/household-actions'
-import { useWallMode } from '@/lib/use-wall-mode'
 import { cn } from '@/lib/utils'
 
 interface Profile {
@@ -17,23 +18,11 @@ interface Profile {
   plan?: string
 }
 
-const TODAY_ICON = (
-  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-  </svg>
-)
-const LISTS_ICON = (
-  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-  </svg>
-)
-const WEEK_ICON = (
-  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-  </svg>
-)
+const HOME_ICON = <MarkHome className="h-7 w-7 sm:h-8 sm:w-8" />
+const GROCERIES_ICON = <MarkBasket className="h-7 w-7 sm:h-8 sm:w-8" />
+const WEEK_ICON = <MarkWeek className="h-7 w-7 sm:h-8 sm:w-8" />
 /**
- * Today · Lists · This week on every device; wall adds a settings gear.
+ * Home · Groceries · Week — named for the job, not the database.
  */
 export function SimpleNav({
   profile,
@@ -43,7 +32,6 @@ export function SimpleNav({
   household: HouseholdSettings | null
 }) {
   const pathname = usePathname() ?? ''
-  const isWall = useWallMode()
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [isGearOpen, setIsGearOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -65,9 +53,14 @@ export function SimpleNav({
 
   const tabItems: AppTabItem[] = useMemo(
     () => [
-      { name: 'Today', href: '/dashboard', icon: TODAY_ICON, isActive: pathname === '/dashboard' },
-      { name: 'Lists', href: '/lists', icon: LISTS_ICON, isActive: pathname === '/lists' || pathname.startsWith('/lists/') },
-      { name: 'This week', href: '/week', icon: WEEK_ICON, isActive: pathname === '/week' || pathname.startsWith('/week/') },
+      { name: 'Home', href: '/dashboard', icon: HOME_ICON, isActive: pathname === '/dashboard' },
+      {
+        name: 'Groceries',
+        href: '/lists',
+        icon: GROCERIES_ICON,
+        isActive: pathname === '/lists' || pathname.startsWith('/lists/'),
+      },
+      { name: 'Week', href: '/week', icon: WEEK_ICON, isActive: pathname === '/week' || pathname.startsWith('/week/') },
     ],
     [pathname]
   )
@@ -79,33 +72,40 @@ export function SimpleNav({
       aria-label="Family settings and sign out"
       aria-expanded={onClick ? isGearOpen : undefined}
       className={cn(
-        'touch-tablet inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#E7E2DA] bg-white text-[#5C6478] shadow-sm transition-all duration-300 hover:border-[#D4CFC6] hover:text-primary-900 active:scale-95',
-        pathname.startsWith('/settings') && 'border-primary-900/30 text-primary-900',
+        'touch-tablet inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-all duration-300 hover:bg-[#FAF7F2] active:scale-95',
+        pathname.startsWith('/settings') && 'bg-[#FAF7F2] ring-1 ring-[#E7E2DA]',
         className
       )}
     >
-      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-      </svg>
+      <BrandIcon name="gear" size="lg" />
     </button>
   )
 
   const GearMenu = () => (
-    <div className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-[#E7E2DA] bg-white py-2 shadow-sm">
+    <div className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-[#E7E2DA] bg-white py-2 shadow-sm">
       <Link
         href="/settings#household"
         className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
         onClick={() => setIsGearOpen(false)}
       >
+        <BrandIcon name="household" size="md" />
         Family settings
+      </Link>
+      <Link
+        href="/settings#photos"
+        className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
+        onClick={() => setIsGearOpen(false)}
+      >
+        <BrandIcon name="photo" size="md" />
+        Wall photos
       </Link>
       <Link
         href="/settings#account"
         className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
         onClick={() => setIsGearOpen(false)}
       >
-        Account · Sign out
+        <BrandIcon name="key" size="md" />
+        Account
       </Link>
       <div className="border-t border-[#F0EBE3] py-1">
         <form action={signOut}>
@@ -113,6 +113,7 @@ export function SimpleNav({
             type="submit"
             className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
           >
+            <BrandIcon name="lock" size="md" />
             Sign out now
           </button>
         </form>
@@ -139,6 +140,7 @@ export function SimpleNav({
           className="flex items-center gap-3 px-4 py-2 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
           onClick={() => setIsDropdownOpen(false)}
         >
+          <BrandIcon name="photo" size="md" />
           Wall photos
         </Link>
         <Link
@@ -146,12 +148,22 @@ export function SimpleNav({
           className="flex items-center gap-3 px-4 py-2 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
           onClick={() => setIsDropdownOpen(false)}
         >
+          <BrandIcon name="household" size="md" />
           Family settings
+        </Link>
+        <Link
+          href="/settings#profile"
+          className="flex items-center gap-3 px-4 py-2 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
+          onClick={() => setIsDropdownOpen(false)}
+        >
+          <BrandIcon name="calendar" size="md" />
+          Profile · Calendar
         </Link>
       </div>
       <div className="border-t border-[#F0EBE3] py-1">
         <form action={signOut}>
           <button type="submit" className="flex w-full items-center gap-3 px-4 py-2 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50">
+            <BrandIcon name="key" size="md" />
             Sign out
           </button>
         </form>
@@ -170,7 +182,7 @@ export function SimpleNav({
       >
         <div className="mx-auto flex max-w-lg items-center gap-2 sm:max-w-xl">
           <AppTabBar items={tabItems} variant="bottom" className="flex-1" />
-          {isWall ? <WallGear /> : null}
+          <WallGear />
         </div>
       </nav>
 
@@ -188,17 +200,25 @@ export function SimpleNav({
             </div>
 
             <div className="relative flex min-w-0 items-center justify-end gap-2" ref={dropdownRef}>
-              {isWall ? <WallGear /> : null}
+              {/* Settings stay one tap away — dropdown, not a dead-end page hunt */}
+              <WallGear />
               <button
                 type="button"
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="inline-flex max-w-full items-center gap-2 rounded-xl px-2 py-2 transition-colors hover:bg-[#F3EDE4]/50 sm:px-3"
               >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F3EDE4]">
-                  <span className="text-sm font-medium text-primary-900">
-                    {(profile?.full_name || 'User').charAt(0).toUpperCase()}
+                {profile?.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={profile.avatar_url}
+                    alt=""
+                    className="h-8 w-8 shrink-0 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="inline-flex h-8 w-8 shrink-0 overflow-hidden rounded-full">
+                    <BrandIcon name="avatar" size="lg" />
                   </span>
-                </div>
+                )}
                 <span className="hidden max-w-[10rem] truncate text-sm font-medium text-primary-900 sm:inline">
                   {profile?.full_name || 'User'}
                 </span>

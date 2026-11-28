@@ -79,7 +79,7 @@ export function WeekCalendarView({
         <div className="week-calendar-toolbar flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-serif text-xl font-medium tracking-tight text-primary-900 sm:text-2xl">
-              {view === 'month' ? 'Household calendar' : (rangeLabel ?? 'This week')}
+              {view === 'month' ? 'Household calendar' : (rangeLabel ?? 'This week’s meals')}
             </h2>
             <p className="mt-0.5 text-xs text-[#5C6478]">
               {view === 'month'

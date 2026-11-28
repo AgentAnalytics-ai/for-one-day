@@ -99,7 +99,7 @@ export function WallPhotoFullscreen({
             type="button"
             onClick={onClose}
             className="wall-photo-fullscreen__home touch-tablet"
-            aria-label={mode === 'idle' ? 'Wake tablet' : 'Back to Today'}
+            aria-label={mode === 'idle' ? 'Wake tablet' : 'Back to Home'}
           >
             <SunMotif animated tone={isEvening ? 'evening' : 'day'} className="h-6 w-auto sm:h-7" />
           </button>

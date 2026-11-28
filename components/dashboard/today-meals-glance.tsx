@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowUp, Check, ChevronRight, Loader2, Pencil, Refrigerator, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowUp, Check, ChevronRight, Loader2, Pencil, Trash2 } from 'lucide-react'
+import { BrandIcon } from '@/components/brand/brand-icon'
 import { deleteShoppingItems, getMealGroceriesOnList } from '@/app/actions/list-actions'
 import { setMealSlot, type MealPlanRow } from '@/app/actions/meal-actions'
 import { DinnerHelper } from '@/components/planner/dinner-helper'
@@ -167,7 +168,7 @@ export function TodayMealsGlance({
         href="/week#today"
         className="today-glance-card kw-dinner-glance-card kitchen-wall--animate block p-4 sm:p-5 lg:p-6"
       >
-        <p className="section-label mb-2">Today’s meals</p>
+        <p className="section-label mb-2">Cooking today</p>
         {planned.length > 0 ? (
           <ul className="space-y-1">
             {planned.map((s) => (
@@ -195,9 +196,9 @@ export function TodayMealsGlance({
         )}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="section-label">Today’s meals</p>
+          <p className="section-label">Cooking today</p>
           <Link href="/week#today" className="tap-link -my-2 -mr-2">
-            This week →
+            Full week →
           </Link>
         </div>
 
@@ -317,9 +318,9 @@ export function TodayMealsGlance({
                     <label className="block min-w-0 flex-1">
                       <span className="meal-suggest-panel__intent-label">
                         {pantry ? (
-                          <Refrigerator className="h-3.5 w-3.5 text-primary-900/50" aria-hidden />
+                          <BrandIcon name="fridge" size="md" />
                         ) : (
-                          <Sparkles className="h-3.5 w-3.5 text-primary-900/50" aria-hidden />
+                          <BrandIcon name="spark" size="md" />
                         )}
                         {pantry ? 'What do you have?' : 'What sounds good?'}
                       </span>

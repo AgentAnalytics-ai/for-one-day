@@ -59,16 +59,19 @@ Actions (pick exactly one):
 - groceries: wants things added to the shopping list, or says they're out of / need items.
   groceryItems = the items (short names). request = the same items, comma separated.
 - week_plan: wants meals for several days — "this week", "all week", "meal prep", "plan my week",
-  "next few days", "every night". request = every rule they gave, kept as hard rules
-  ("Mexican food only", "gluten free, kid friendly"). weekSlots = only the meals they named
-  (breakfast / lunch / dinner), empty when they didn't name any. beyondWeek = asked for more than 7 days.
+  "next few days", "every night", "today and next week", "what should I eat today and this week".
+  Today is day one of the plan — do not send these to the calendar. request = every rule they gave,
+  kept as hard rules ("Mexican food only", "gluten free, kid friendly"). weekSlots = only the meals
+  they named (breakfast / lunch / dinner), empty when they didn't name any. beyondWeek = asked for
+  more than 7 days.
 - special_meal: one named occasion meal on a specific day — a holiday, birthday, anniversary, party,
   hosting guests ("Thanksgiving dinner Nov 26", "plan Mia's birthday dinner next Saturday",
   "Christmas brunch"). Everyday meals only plan 7 days ahead; occasions can be any date this year.
   request = the meal's name in Title Case ("Thanksgiving Dinner", "Mia's Birthday Dinner").
   date = YYYY-MM-DD worked out from today's date (holidays: their next date), "" if unknown.
   slot = which meal (usually dinner).
-- today: wants to see today's schedule, calendar, events or to-dos.
+- today: wants today's schedule, calendar, events, or agenda only ("what's on today", "any events").
+  Not meal ideas for today — those are meal_ideas or week_plan.
 - inventory: asks what's in their own kitchen ("do we have milk?") — the app can't see it.
   groceryItems = the item, so it can be offered for the list.
 - off_topic: nothing to do with food, meals, groceries or the family's day (trivia, news, jokes,

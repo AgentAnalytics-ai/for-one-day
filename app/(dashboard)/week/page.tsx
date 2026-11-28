@@ -26,9 +26,9 @@ export default async function WeekPage({ searchParams }: WeekPageProps) {
     <div className="week-page-shell mx-auto flex h-full max-w-6xl flex-col">
       <header className="week-page-hero shrink-0 pb-4 sm:pb-5">
         <PageHeader
-          eyebrow={<span className="text-primary-900">This week</span>}
-          title="Meals & schedule"
-          subtitle="Plan meals in week view. Switch to month for the full household calendar — coming up shows the next 30 days on the side."
+          eyebrow={<span className="text-primary-900">Next 7 days</span>}
+          title="What’s cooking"
+          subtitle="Dinners you planned, beside the family calendar. Month view when you need the wider picture."
         />
       </header>
 
@@ -48,7 +48,7 @@ export default async function WeekPage({ searchParams }: WeekPageProps) {
 
       <p className="week-page-back shrink-0 pt-4 text-center text-sm text-[#5C6478]">
         <Link href="/dashboard" className="font-medium text-primary-900 hover:underline">
-          ← Back to Today
+          ← Home
         </Link>
       </p>
     </div>

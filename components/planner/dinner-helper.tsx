@@ -317,13 +317,13 @@ export function DinnerHelper({
                     {savedBanner}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Link href="/lists" className="btn-secondary text-xs">
-                        Open Lists
+                        Open Groceries
                       </Link>
                       <Link
                         href="/dashboard"
                         className="text-xs font-medium text-primary-900 hover:underline"
                       >
-                        Back to Today
+                        Back to Home
                       </Link>
                     </div>
                   </div>
