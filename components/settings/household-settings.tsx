@@ -6,8 +6,10 @@ import {
   cancelHouseholdInvitation,
   getHouseholdSettings,
   inviteHouseholdMember,
+  MAX_KITCHEN_RULES_CHARS,
   setHouseholdTimezone,
   updateHouseholdName,
+  updateKitchenRules,
   type HouseholdSettings,
 } from '@/app/actions/household-actions'
 import { HOME_TIMEZONE_OPTIONS, timezoneLabel } from '@/lib/household-timezone'
@@ -51,6 +53,10 @@ export function HouseholdSettings() {
   const [timezoneDraft, setTimezoneDraft] = useState('America/Chicago')
   const [timezoneSaving, setTimezoneSaving] = useState(false)
   const [timezoneError, setTimezoneError] = useState<string | null>(null)
+  const [rulesDraft, setRulesDraft] = useState('')
+  const [rulesSaving, setRulesSaving] = useState(false)
+  const [rulesError, setRulesError] = useState<string | null>(null)
+  const [rulesSaved, setRulesSaved] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -60,6 +66,7 @@ export function HouseholdSettings() {
       setHousehold(result.household)
       setDraftName(result.household.name)
       setTimezoneDraft(result.household.timezone ?? 'America/Chicago')
+      setRulesDraft(result.household.kitchenRules ?? '')
     } else {
       setHousehold(null)
       setError(result.error ?? 'Unable to load household')
@@ -101,6 +108,23 @@ export function HouseholdSettings() {
       setInviteError(result.error ?? 'Failed to send invite')
     }
     setInviting(false)
+  }
+
+  const handleRulesSave = async () => {
+    if (!household) return
+    setRulesSaving(true)
+    setRulesError(null)
+    setRulesSaved(false)
+    const result = await updateKitchenRules(rulesDraft)
+    if (result.success) {
+      setHousehold({ ...household, kitchenRules: result.kitchenRules ?? '' })
+      setRulesDraft(result.kitchenRules ?? '')
+      setRulesSaved(true)
+      window.setTimeout(() => setRulesSaved(false), 2500)
+    } else {
+      setRulesError(result.error ?? 'Couldn’t save')
+    }
+    setRulesSaving(false)
   }
 
   const handleTimezoneSave = async () => {
@@ -156,6 +180,39 @@ export function HouseholdSettings() {
           {household.members.length === 1 ? '1 person' : `${household.members.length} people`}{' '}
           · one bill
         </p>
+      </div>
+
+      <div className="surface-inset p-4 sm:p-5">
+        <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5C6478]">
+          Always for our kitchen
+        </div>
+        <p className="mb-3 text-sm text-[#5C6478]">
+          Luna and meal plans follow these every time — e.g. gluten free, no peanuts, kid-friendly.
+        </p>
+        <label className="block">
+          <span className="sr-only">Kitchen rules</span>
+          <input
+            type="text"
+            value={rulesDraft}
+            onChange={(e) => setRulesDraft(e.target.value)}
+            maxLength={MAX_KITCHEN_RULES_CHARS}
+            placeholder="Gluten free, no peanuts"
+            className="field-input text-base"
+          />
+        </label>
+        {rulesError ? <p className="mt-2 text-sm text-red-700">{rulesError}</p> : null}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleRulesSave}
+            disabled={rulesSaving || rulesDraft.trim() === (household.kitchenRules ?? '').trim()}
+            className="btn-primary gap-1.5 disabled:opacity-50"
+          >
+            <Check className="h-4 w-4" />
+            {rulesSaving ? 'Saving…' : 'Save rules'}
+          </button>
+          {rulesSaved ? <span className="text-sm text-emerald-800">Saved</span> : null}
+        </div>
       </div>
 
       <div className="surface-inset p-4 sm:p-5">
@@ -263,8 +320,7 @@ export function HouseholdSettings() {
           People with logins
         </h4>
         <p className="mb-3 text-xs leading-relaxed text-[#5C6478]">
-          Kids and grandparents without logins → add in{' '}
-          <span className="font-medium text-primary-900">Memories</span>, not here.
+          Everyone here can sign in and shares this home&apos;s plan.
         </p>
         <ul className="overflow-hidden rounded-xl border border-[#E7E2DA] bg-white">
           {household.members.map((member, i) => (

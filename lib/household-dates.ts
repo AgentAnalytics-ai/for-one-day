@@ -106,3 +106,90 @@ export function upcomingHouseholdWeekDays<D extends { dateKey: string; isPast?: 
 ): D[] {
   return days.filter((d) => !d.isPast)
 }
+
+/** Days shown in the household schedule sidebar (today through N days ahead). */
+export const SCHEDULE_AGENDA_DAYS = 30
+
+/** The meal planning window: today plus the next six days. */
+export const MEAL_PLAN_DAYS = 7
+
+/** Special meals (holidays, birthdays) can be set up to a year out. */
+export const SPECIAL_MEAL_MAX_DAYS = 366
+
+/** Calendar date keys from today through `count` days ahead (inclusive). */
+export function getHouseholdDaysAhead(
+  count: number,
+  anchor = new Date(),
+  timeZone = HOUSEHOLD_TZ
+): string[] {
+  const todayKey = toHouseholdDateKey(anchor, timeZone)
+  const [year, month, day] = todayKey.split('-').map(Number)
+
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(year, month - 1, day + i, 12, 0, 0))
+    return toHouseholdDateKey(d, timeZone)
+  })
+}
+
+export function buildHouseholdDaysAhead(
+  count: number,
+  anchor = new Date(),
+  timeZone = HOUSEHOLD_TZ
+): HouseholdWeekDay[] {
+  const todayKey = toHouseholdDateKey(anchor, timeZone)
+  const keys = getHouseholdDaysAhead(count, anchor, timeZone)
+
+  return keys.map((dateKey) => {
+    const [y, m, d] = dateKey.split('-').map(Number)
+    const noon = new Date(Date.UTC(y, m - 1, d, 12, 0, 0))
+    return {
+      dateKey,
+      weekday: new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' }).format(noon),
+      weekdayShort: new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(noon),
+      dateNum: d,
+      isToday: dateKey === todayKey,
+      isPast: dateKey < todayKey,
+    }
+  })
+}
+
+export type HouseholdMonthCell = HouseholdWeekDay & {
+  inMonth: boolean
+  month: number
+  year: number
+}
+
+/** Sunday-start month grid (6 weeks) for calendar views. */
+export function buildHouseholdMonthGrid(
+  year: number,
+  month: number,
+  timeZone = HOUSEHOLD_TZ
+): HouseholdMonthCell[] {
+  const todayKey = toHouseholdDateKey(new Date(), timeZone)
+  const firstNoon = new Date(Date.UTC(year, month - 1, 1, 12, 0, 0))
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(firstNoon)
+  const startOffset = WEEKDAY_INDEX[weekday] ?? 0
+  const gridStart = new Date(Date.UTC(year, month - 1, 1 - startOffset, 12, 0, 0))
+
+  return Array.from({ length: 42 }, (_, i) => {
+    const noon = new Date(gridStart.getTime() + i * 86_400_000)
+    const dateKey = toHouseholdDateKey(noon, timeZone)
+    const [y, m, d] = dateKey.split('-').map(Number)
+    return {
+      dateKey,
+      weekday: new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' }).format(noon),
+      weekdayShort: new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(noon),
+      dateNum: d,
+      isToday: dateKey === todayKey,
+      isPast: dateKey < todayKey,
+      inMonth: m === month,
+      month: m,
+      year: y,
+    }
+  })
+}
+
+export function householdMonthLabel(year: number, month: number): string {
+  const noon = new Date(Date.UTC(year, month - 1, 1, 12, 0, 0))
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(noon)
+}

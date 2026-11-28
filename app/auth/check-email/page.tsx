@@ -62,7 +62,7 @@ export default async function CheckEmailPage({
                 <div className="flex-shrink-0 w-6 h-6 bg-primary-100 rounded-full flex items-center justify-center">
                   <span className="text-primary-600 font-medium text-xs">3</span>
                 </div>
-                <p>Start capturing memories that matter.</p>
+                <p>Plan tonight&apos;s dinner and start your lists.</p>
               </div>
             </div>
           </div>
@@ -76,8 +76,8 @@ export default async function CheckEmailPage({
             <div className="space-y-2 text-sm text-gray-600">
               <p>Your account will be fully activated</p>
               <p>You&apos;ll get access to your dashboard</p>
-              <p>Start capturing memories for the people you love</p>
-              <p>Save notes and photos you can revisit anytime</p>
+              <p>Plan dinners and share lists with your household</p>
+              <p>Add family photos for the kitchen tablet</p>
             </div>
           </div>
 
@@ -124,7 +124,7 @@ export default async function CheckEmailPage({
           {/* Trust Elements */}
           <div className="mt-8 text-center">
             <p className="text-xs text-gray-500">
-              Secure verification · Link expires in 24 hours · Your private memory space
+              Secure verification · Link expires in 24 hours
             </p>
           </div>
             </div>

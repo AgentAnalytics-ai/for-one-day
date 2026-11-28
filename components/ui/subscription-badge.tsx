@@ -124,10 +124,10 @@ export function SubscriptionUpgrade({ currentTier, className = '' }: Subscriptio
   const nextTier = currentTier === 'free' ? 'pro' : 'lifetime'
   const benefits = {
     pro: [
-      'Unlimited reflections',
-      'Family sharing',
-      'Advanced analytics',
-      'Priority support'
+      'AI meal help for your home',
+      'Shared lists and meal plans',
+      'Google Calendar on Today',
+      'Priority support',
     ],
     lifetime: [
       'Everything in Pro',

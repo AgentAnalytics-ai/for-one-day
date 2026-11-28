@@ -6,14 +6,29 @@ import { cleanMealTitleList } from '@/lib/meal-ai-shared'
 import { getHouseholdWeekDateKeys, toHouseholdDateKey } from '@/lib/household-dates'
 import { householdHasSharedPlan, resolveFamilyId } from '@/lib/household'
 import { resolveHouseholdTimezone } from '@/lib/household-timezone'
+import type { MealSlot } from '@/lib/meal-slots'
 
 export type MealPickerContext = {
   success: boolean
   householdNames: string[]
   favoriteTitles: string[]
   recentDinners: string[]
+  /** Recent titles per slot (excluding today), newest first. */
+  recentBySlot: Record<MealSlot, string[]>
   tonightTitle: string | null
   error?: string
+}
+
+type PlanHistoryRow = {
+  plan_date: string
+  title: string | null
+  breakfast_title?: string | null
+  lunch_title?: string | null
+  snack_title?: string | null
+}
+
+function recentTitles(rows: PlanHistoryRow[], pick: (r: PlanHistoryRow) => string | null | undefined) {
+  return cleanMealTitleList(rows.map(pick).filter((t): t is string => Boolean(t?.trim())))
 }
 
 export async function getMealPickerContext(): Promise<MealPickerContext> {
@@ -22,6 +37,7 @@ export async function getMealPickerContext(): Promise<MealPickerContext> {
     householdNames: [],
     favoriteTitles: [],
     recentDinners: [],
+    recentBySlot: { breakfast: [], lunch: [], dinner: [], snack: [] },
     tonightTitle: null,
   }
 
@@ -56,7 +72,7 @@ export async function getMealPickerContext(): Promise<MealPickerContext> {
         .limit(24),
       supabase
         .from('meal_plans')
-        .select('title, plan_date')
+        .select('*')
         .eq('family_id', familyId)
         .gte('plan_date', lookbackKey)
         .lte('plan_date', weekKeys[6])
@@ -82,17 +98,20 @@ export async function getMealPickerContext(): Promise<MealPickerContext> {
     }
 
     const favoriteTitles = cleanMealTitleList((ideasRes.data ?? []).map((r) => r.title))
-    const recentDinners = cleanMealTitleList(
-      (plansRes.data ?? [])
-        .filter((r) => r.plan_date !== tonight)
-        .map((r) => r.title)
-    )
+    const history = ((plansRes.data ?? []) as PlanHistoryRow[]).filter((r) => r.plan_date !== tonight)
+    const recentBySlot: Record<MealSlot, string[]> = {
+      breakfast: recentTitles(history, (r) => r.breakfast_title),
+      lunch: recentTitles(history, (r) => r.lunch_title),
+      dinner: recentTitles(history, (r) => r.title),
+      snack: recentTitles(history, (r) => r.snack_title),
+    }
 
     return {
       success: true,
       householdNames,
       favoriteTitles,
-      recentDinners,
+      recentDinners: recentBySlot.dinner,
+      recentBySlot,
       tonightTitle: tonightRes.data?.title?.trim() || null,
     }
   } catch (error) {

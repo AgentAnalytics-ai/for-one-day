@@ -109,6 +109,11 @@ export async function refreshGoogleAccessToken(
   return data
 }
 
+/** Refresh token revoked or expired (e.g. OAuth app in Testing mode: 7-day tokens). Never recovers without reconnect. */
+export function isRevokedGoogleGrant(error: unknown): boolean {
+  return error instanceof Error && error.message === 'invalid_grant'
+}
+
 export async function fetchGoogleAccountEmail(accessToken: string): Promise<string | null> {
   const response = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
     headers: { Authorization: `Bearer ${accessToken}` },

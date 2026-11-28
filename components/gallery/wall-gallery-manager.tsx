@@ -69,7 +69,7 @@ export function WallGalleryManager() {
       const fd = new FormData()
       fd.append('file', file)
       try {
-        const res = await fetch('/api/memories/upload-image', { method: 'POST', body: fd })
+        const res = await fetch('/api/wall-gallery/upload', { method: 'POST', body: fd })
         const data = await res.json()
         if (!res.ok) throw new Error(data.error || 'Upload failed')
         URL.revokeObjectURL(tempUrl)

@@ -2,10 +2,11 @@
 
 import { cn } from '@/lib/utils'
 
-export type SettingsTabId = 'household' | 'profile' | 'billing' | 'account'
+export type SettingsTabId = 'household' | 'photos' | 'profile' | 'billing' | 'account'
 
 const TABS: { id: SettingsTabId; label: string }[] = [
   { id: 'household', label: 'Household' },
+  { id: 'photos', label: 'Photos' },
   { id: 'profile', label: 'Profile' },
   { id: 'billing', label: 'Plan' },
   { id: 'account', label: 'Account' },
@@ -51,7 +52,6 @@ export function SettingsTabs({
 
 export function settingsTabFromHash(hash: string): SettingsTabId {
   const id = hash.replace('#', '')
-  if (id === 'more') return 'household'
   if (TABS.some((t) => t.id === id)) return id as SettingsTabId
   return 'household'
 }

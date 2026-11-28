@@ -6,37 +6,23 @@ type WeekDinnerProgressProps = {
   upcomingDays: WeekMealsData['days']
 }
 
-/**
- * Planning meter matches what’s on screen:
- * mid-week → nights ahead only; start of week → full week.
- */
+function hasAnyMeal(meal: WeekMealsData['days'][number]['meal']): boolean {
+  return Boolean(
+    meal?.title?.trim() || meal?.breakfastTitle?.trim() || meal?.lunchTitle?.trim() || meal?.snackTitle?.trim()
+  )
+}
+
+/** How many of the days on screen have at least one meal planned. */
 export function WeekDinnerProgress({ weekData, upcomingDays }: WeekDinnerProgressProps) {
-  if (!weekData.success || weekData.days.length === 0) return null
+  if (!weekData.success || upcomingDays.length === 0) return null
 
-  const allDays = weekData.days
-  const totalAll = allDays.length
-  const plannedAll = allDays.filter((d) => d.meal?.title?.trim()).length
+  const total = upcomingDays.length
+  const planned = upcomingDays.filter((d) => hasAnyMeal(d.meal)).length
+  const fillPercent = Math.min(100, (planned / total) * 100)
+  const complete = planned >= total
 
-  const totalAhead = upcomingDays.length
-  const plannedAhead = upcomingDays.filter((d) => d.meal?.title?.trim()).length
-  const pastHidden = totalAhead < totalAll
-
-  const planned = pastHidden ? plannedAhead : plannedAll
-  const total = pastHidden ? totalAhead : totalAll
-  const fillPercent = total > 0 ? Math.min(100, (planned / total) * 100) : 0
-  const complete = planned >= total && total > 0
-
-  const label = pastHidden
-    ? complete
-      ? 'Nights ahead are planned'
-      : `${planned} of ${total} nights ahead`
-    : complete
-      ? 'Week is planned'
-      : `${planned} of ${total} dinners this week`
-
-  const ariaLabel = pastHidden
-    ? `${planned} of ${total} upcoming dinners planned`
-    : `${planned} of ${total} dinners planned this week`
+  const label = complete ? `Next ${total} days are planned` : `${planned} of ${total} days planned`
+  const ariaLabel = `${planned} of ${total} upcoming days have meals planned`
 
   return (
     <div

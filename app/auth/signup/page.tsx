@@ -36,13 +36,13 @@ export default async function SignUpPage({
           {/* Hero Section - More spacing */}
           <div className="text-center mb-10 sm:mb-12">
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-serif font-light text-gray-900 mb-4 sm:mb-5 leading-tight tracking-tight">
-              {inviteToken ? 'Join your household' : 'Start your memory journey'}
+              {inviteToken ? 'Join your household' : 'Set up your kitchen wall'}
             </h1>
             
             <p className="text-lg sm:text-xl text-gray-600 leading-relaxed max-w-sm mx-auto font-light">
               {inviteToken 
                 ? 'You\'ve been invited to a home on For One Day. Sign up with the same email that received the invite.'
-                : 'Join people capturing memories that matter.'
+                : 'Dinner, schedule, and lists for your home — in one calm place.'
               }
             </p>
           </div>
@@ -176,7 +176,7 @@ export default async function SignUpPage({
           {/* Trust Elements */}
           <div className="mt-10 text-center">
             <p className="text-xs text-gray-500 leading-relaxed font-medium">
-              Secure · Fast · Your private memory space
+              Secure · Built for your home
             </p>
           </div>
           </div>

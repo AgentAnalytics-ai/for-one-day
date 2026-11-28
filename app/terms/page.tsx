@@ -35,8 +35,8 @@ export default function TermsPage() {
 
             <h2>4. Content and Privacy</h2>
             <p>
-              All content you create and store on For One Day remains your property. We respect 
-              your privacy and will never share or access your personal legacy notes without your 
+              All content you create and store on For One Day remains your property. We respect
+              your privacy and will never share or access your household data without your
               explicit permission.
             </p>
 

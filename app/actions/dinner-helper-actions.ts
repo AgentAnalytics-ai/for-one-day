@@ -3,12 +3,16 @@
 import { revalidatePath } from 'next/cache'
 import { generateDinnerHelperPlan, type DinnerHelperPlan } from '@/lib/dinner-helper-ai'
 import { firstName } from '@/lib/dinner-helper-grounding'
+import { isOpenAiConfigured } from '@/lib/ai'
+import { AI_CREDIT_COST, AI_NOTICE_MESSAGES, consumeAiCredits } from '@/lib/ai-usage'
+import { cleanMealTitleList } from '@/lib/meal-ai-shared'
 import { toHouseholdDateKey } from '@/lib/household-dates'
 import { householdHasSharedPlan, resolveFamilyId } from '@/lib/household'
 import { resolveHouseholdTimezone } from '@/lib/household-timezone'
 import { createClient } from '@/lib/supabase/server'
-import { setMealPlan } from '@/app/actions/meal-actions'
-import { addListItem } from '@/app/actions/list-actions'
+import { setMealSlot } from '@/app/actions/meal-actions'
+import type { MealSlot } from '@/lib/meal-slots'
+import { addShoppingItems } from '@/app/actions/list-actions'
 
 const UPGRADE_MESSAGE =
   'Dinner walk-throughs are included with Pro for your home.'
@@ -62,6 +66,28 @@ async function getOpenShoppingTitles(
     .limit(24)
 
   return (data ?? []).map((r) => r.title).filter(Boolean)
+}
+
+async function getRecentDinnerTitles(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  familyId: string,
+  excludeDate: string,
+  timeZone: string
+): Promise<string[]> {
+  const lookback = new Date()
+  lookback.setDate(lookback.getDate() - 28)
+  const lookbackKey = toHouseholdDateKey(lookback, timeZone)
+
+  const { data } = await supabase
+    .from('meal_plans')
+    .select('title, plan_date')
+    .eq('family_id', familyId)
+    .gte('plan_date', lookbackKey)
+    .neq('plan_date', excludeDate)
+    .order('plan_date', { ascending: false })
+    .limit(12)
+
+  return cleanMealTitleList((data ?? []).map((r) => r.title).filter((t): t is string => Boolean(t)))
 }
 
 async function mergeFavoriteNotes(
@@ -120,6 +146,7 @@ async function requireDinnerHelperAccess() {
     cookName,
     shoppingOnList,
     supabase,
+    userId: user.id,
     familyId,
   }
 }
@@ -130,21 +157,33 @@ export async function runDinnerHelper(input: {
   servingTime?: string
 }): Promise<{ success: boolean; plan?: DinnerHelperPlan; error?: string }> {
   try {
-    const { canUse, householdNames, cookName, shoppingOnList, supabase, familyId, timezone } =
+    const { canUse, householdNames, cookName, shoppingOnList, supabase, userId, familyId, timezone } =
       await requireDinnerHelperAccess()
     if (!canUse) {
       return { success: false, error: UPGRADE_MESSAGE }
     }
 
-    const mealHint = input.mealHint.trim()
-    if (!mealHint && !input.notes?.trim()) {
+    const mealHint = input.mealHint.trim().slice(0, 120)
+    const inputNotes = input.notes?.trim().slice(0, 400) || undefined
+    if (!mealHint && !inputNotes) {
       return {
         success: false,
         error: 'What’s for dinner? A meal name or a quick note is enough.',
       }
     }
 
-    const notes = await mergeFavoriteNotes(supabase, familyId, mealHint || 'Dinner tonight', input.notes)
+    const gate = await consumeAiCredits(supabase, {
+      userId,
+      familyId,
+      cost: AI_CREDIT_COST.dinnerHelper,
+    })
+    if (!gate.ok) {
+      return { success: false, error: gate.message }
+    }
+
+    const planDate = toHouseholdDateKey(new Date(), timezone)
+    const notes = await mergeFavoriteNotes(supabase, familyId, mealHint || 'Dinner tonight', inputNotes)
+    const recentDinners = await getRecentDinnerTitles(supabase, familyId, planDate, timezone)
 
     const plan = await generateDinnerHelperPlan({
       mealHint: mealHint || 'Dinner tonight',
@@ -155,12 +194,15 @@ export async function runDinnerHelper(input: {
       cookName,
       householdNames,
       shoppingOnList,
+      recentDinners,
     })
 
     if (!plan) {
       return {
         success: false,
-        error: 'Couldn’t pull this together — give it another try in a moment.',
+        error: isOpenAiConfigured()
+          ? 'Couldn’t pull this together — give it another try in a moment.'
+          : AI_NOTICE_MESSAGES.off,
       }
     }
 
@@ -174,6 +216,7 @@ export async function runDinnerHelper(input: {
 export async function applyDinnerHelperResults(input: {
   planDate: string
   mealTitle?: string
+  slot?: MealSlot
   shoppingItems?: string[]
 }): Promise<{
   success: boolean
@@ -192,7 +235,7 @@ export async function applyDinnerHelperResults(input: {
     let itemsAdded = 0
 
     if (input.mealTitle?.trim()) {
-      const meal = await setMealPlan(date, input.mealTitle.trim())
+      const meal = await setMealSlot(date, input.slot ?? 'dinner', input.mealTitle.trim())
       mealSaved = meal.success
       if (!meal.success) {
         return { success: false, mealSaved: false, itemsAdded: 0, error: meal.error }
@@ -200,10 +243,11 @@ export async function applyDinnerHelperResults(input: {
     }
 
     const items = (input.shoppingItems ?? []).map((s) => s.trim()).filter(Boolean)
-    for (const title of items) {
-      const result = await addListItem('shopping', title)
-      if (result.success) itemsAdded += 1
+    const bulk = await addShoppingItems(items)
+    if (!bulk.success) {
+      return { success: false, mealSaved, itemsAdded: 0, error: bulk.error }
     }
+    itemsAdded = bulk.itemsAdded
 
     revalidatePath('/week')
     revalidatePath('/dashboard')

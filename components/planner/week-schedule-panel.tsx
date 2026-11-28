@@ -2,30 +2,37 @@ import Link from 'next/link'
 import { CalendarDays, ExternalLink } from 'lucide-react'
 import type { HouseholdScheduleEvent } from '@/lib/calendar-merge'
 import type { HouseholdWeekDay } from '@/lib/household-dates'
+import { SCHEDULE_AGENDA_DAYS } from '@/lib/household-dates'
+import {
+  countAgendaEvents,
+  formatScheduleQuietUntil,
+  pickNextAgendaEvent,
+} from '@/lib/calendar-view-utils'
 import { ScheduleEventRow } from '@/components/planner/schedule-event-row'
 
 type WeekSchedulePanelProps = {
-  days: HouseholdWeekDay[]
+  agendaDays: HouseholdWeekDay[]
   eventsByDate: Record<string, HouseholdScheduleEvent[]>
   connectedMembers: number
   householdMembers: number
 }
 
 export function WeekSchedulePanel({
-  days,
+  agendaDays,
   eventsByDate,
   connectedMembers,
   householdMembers,
 }: WeekSchedulePanelProps) {
   const connected = connectedMembers > 0
-  const totalEvents = days.reduce(
-    (sum, day) => sum + (eventsByDate[day.dateKey]?.length ?? 0),
-    0
+  const totalEvents = countAgendaEvents(agendaDays, eventsByDate)
+  const nextUp = pickNextAgendaEvent(agendaDays, eventsByDate)
+  const eventDayKeys = new Set(
+    agendaDays.filter((day) => (eventsByDate[day.dateKey]?.length ?? 0) > 0).map((d) => d.dateKey)
   )
 
   return (
     <aside
-      className="week-schedule-panel surface-card flex w-full max-h-[min(28rem,calc(100dvh-12rem))] flex-col overflow-hidden lg:max-h-[calc(100dvh-11rem)]"
+      className="week-schedule-panel surface-card flex w-full max-h-[min(32rem,calc(100dvh-12rem))] flex-col overflow-hidden lg:max-h-[calc(100dvh-11rem)]"
       aria-labelledby="week-schedule-heading"
     >
       <div className="border-b border-[#E7E2DA]/80 px-4 py-4 sm:px-5">
@@ -36,13 +43,13 @@ export function WeekSchedulePanel({
             </span>
             <div>
               <h2 id="week-schedule-heading" className="font-serif text-lg font-medium text-primary-900">
-                Household schedule
+                Coming up
               </h2>
               <p className="mt-0.5 text-xs text-[#5C6478]">
                 {connected
                   ? totalEvents === 0
-                    ? 'Primary + birthdays from Google'
-                    : `${totalEvents} this week`
+                    ? `Next ${SCHEDULE_AGENDA_DAYS} days · Google Calendar`
+                    : `${totalEvents} in the next ${SCHEDULE_AGENDA_DAYS} days`
                   : 'Link Google — each person adds their own'}
               </p>
             </div>
@@ -53,6 +60,22 @@ export function WeekSchedulePanel({
             </span>
           ) : null}
         </div>
+
+        {connected && nextUp ? (
+          <div className="mt-3 rounded-xl border border-[#E7E2DA]/80 bg-[#FAF7F2]/80 px-3 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C6478]">
+              Next on the calendar
+            </p>
+            <p className="mt-1 font-serif text-sm font-medium text-primary-900">
+              {nextUp.event.title}
+            </p>
+            <p className="mt-0.5 text-xs text-[#5C6478]">
+              {nextUp.day.isToday
+                ? `Today · ${nextUp.event.timeLabel}`
+                : `${nextUp.day.weekday}, ${nextUp.day.weekdayShort} ${nextUp.day.dateNum} · ${nextUp.event.timeLabel}`}
+            </p>
+          </div>
+        ) : null}
       </div>
 
       <div className="scrollbar-hide flex-1 overflow-y-auto px-3 py-3 sm:px-4">
@@ -67,42 +90,57 @@ export function WeekSchedulePanel({
           </div>
         ) : totalEvents === 0 ? (
           <div className="rounded-xl bg-[#FAF7F2]/80 px-4 py-6 text-center">
-            <p className="font-serif text-base text-primary-900">A quiet week</p>
+            <p className="font-serif text-base text-primary-900">A quiet month ahead</p>
             <p className="mt-1 text-sm text-[#5C6478]">
-              Events from Primary and Birthdays appear here automatically.
+              Nothing on the household calendars for the next {SCHEDULE_AGENDA_DAYS} days.
             </p>
           </div>
         ) : (
           <div className="space-y-5">
-            {days.map((day) => {
+            {agendaDays.map((day, index) => {
               const events = eventsByDate[day.dateKey] ?? []
+              const prevDay = agendaDays[index - 1]
+              const prevHadEvents = prevDay ? eventDayKeys.has(prevDay.dateKey) : false
+              const showQuietGap =
+                events.length > 0 &&
+                index > 0 &&
+                !prevHadEvents &&
+                agendaDays.slice(0, index).every((d) => (eventsByDate[d.dateKey]?.length ?? 0) === 0)
+
               if (events.length === 0) return null
 
               return (
-                <section key={day.dateKey} aria-label={`${day.weekday} events`}>
-                  <div
-                    className={`mb-2 flex items-baseline gap-2 px-1 ${
-                      day.isToday ? 'text-primary-900' : 'text-[#5C6478]'
-                    }`}
-                  >
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em]">
-                      {day.isToday ? 'Today' : day.weekdayShort}
-                    </span>
-                    <span className="font-serif text-sm font-medium">
-                      {day.weekdayShort}, {day.dateNum}
-                    </span>
-                    <span className="ml-auto text-[10px] font-medium text-[#5C6478]/70">
-                      {events.length}
-                    </span>
-                  </div>
-                  <ul className="space-y-2">
-                    {events.map((event) => (
-                      <li key={event.id}>
-                        <ScheduleEventRow event={event} variant="agenda" />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+                <div key={day.dateKey}>
+                  {showQuietGap ? (
+                    <p className="mb-3 px-1 text-center text-[11px] font-medium text-[#5C6478]/80">
+                      {formatScheduleQuietUntil(day)}
+                    </p>
+                  ) : null}
+                  <section aria-label={`${day.weekday} events`}>
+                    <div
+                      className={`mb-2 flex items-baseline gap-2 px-1 ${
+                        day.isToday ? 'text-primary-900' : 'text-[#5C6478]'
+                      }`}
+                    >
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.14em]">
+                        {day.isToday ? 'Today' : day.weekdayShort}
+                      </span>
+                      <span className="font-serif text-sm font-medium">
+                        {day.weekdayShort}, {day.dateNum}
+                      </span>
+                      <span className="ml-auto text-[10px] font-medium text-[#5C6478]/70">
+                        {events.length}
+                      </span>
+                    </div>
+                    <ul className="space-y-2">
+                      {events.map((event) => (
+                        <li key={event.id}>
+                          <ScheduleEventRow event={event} variant="agenda" />
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
               )
             })}
           </div>
@@ -110,6 +148,12 @@ export function WeekSchedulePanel({
       </div>
 
       <div className="border-t border-[#E7E2DA]/80 px-4 py-3 sm:px-5">
+        {connectedMembers > 0 && connectedMembers < householdMembers ? (
+          <p className="mb-2 text-[11px] text-[#5C6478]">
+            {householdMembers - connectedMembers} household member
+            {householdMembers - connectedMembers === 1 ? '' : 's'} still need to link Google.
+          </p>
+        ) : null}
         <a
           href="https://calendar.google.com"
           target="_blank"

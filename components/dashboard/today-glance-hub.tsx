@@ -1,15 +1,15 @@
 import Link from 'next/link'
 import { TodayHeroClock } from '@/components/dashboard/today-hero-clock'
 import { HouseholdTimezonePrompt } from '@/components/dashboard/household-timezone-prompt'
-import { WeekTasksBar } from '@/components/planner/week-tasks-bar'
 import { WallPhotoFrame } from '@/components/dashboard/wall-photo-frame'
 import { MemoryPhoneLink } from '@/components/dashboard/memory-phone-link'
-import { DinnerTonightGlance } from '@/components/dashboard/dinner-tonight-glance'
-import { HomeReadinessStrip } from '@/components/dashboard/home-readiness-strip'
+import { TodayIntentHub } from '@/components/dashboard/today-intent-hub'
+import { TodayDayAgenda } from '@/components/dashboard/today-day-agenda'
+import { KitchenSetupCard, type KitchenSetupStatus } from '@/components/dashboard/kitchen-setup-card'
+import { TodayPlannedCard } from '@/components/dashboard/today-planned-card'
 import type { TodayScheduleGlance } from '@/app/actions/calendar-actions'
 import type { TodayListGlance } from '@/app/actions/list-actions'
-import type { TonightMealGlance } from '@/app/actions/meal-actions'
-import { shouldShowScheduleOnToday } from '@/lib/today-glance-utils'
+import type { TonightMealGlance, UpcomingSpecialMeals } from '@/app/actions/meal-actions'
 
 type TodayGlanceHubProps = {
   householdName: string | null
@@ -17,11 +17,13 @@ type TodayGlanceHubProps = {
   needsTimezoneConfirm: boolean
   listGlance: TodayListGlance | null
   mealGlance: TonightMealGlance | null
+  specialMeals: UpcomingSpecialMeals | null
   scheduleGlance: TodayScheduleGlance | null
+  setupStatus: KitchenSetupStatus | null
 }
 
 /**
- * Today hub — hero aligned with nav logo; readiness rail beside cards only.
+ * Today hub — clock, one ask line with four starting points; photo and today's calendar on the side.
  */
 export function TodayGlanceHub({
   householdName,
@@ -29,14 +31,10 @@ export function TodayGlanceHub({
   needsTimezoneConfirm,
   listGlance,
   mealGlance,
+  specialMeals,
   scheduleGlance,
+  setupStatus,
 }: TodayGlanceHubProps) {
-  const showSchedule = shouldShowScheduleOnToday(scheduleGlance)
-  const scheduleCopy = buildScheduleCopy(scheduleGlance)
-  const dinnerTitle = mealGlance?.title?.trim() || 'What’s for dinner?'
-  const dinnerDetail = buildDinnerDetail(mealGlance, listGlance)
-  const showTasksBar = Boolean(listGlance?.success)
-
   return (
     <div className="today-glance-shell">
       <div className="today-glance-frame">
@@ -60,152 +58,39 @@ export function TodayGlanceHub({
         </header>
 
         <div className="today-glance-body">
-          <aside className="today-glance-rail self-start" aria-label="Today preparation">
-            <HomeReadinessStrip
-              mealGlance={mealGlance}
-              scheduleGlance={scheduleGlance}
+          <div className="today-glance-main">
+            {setupStatus ? <KitchenSetupCard status={setupStatus} /> : null}
+            <TodayIntentHub
+              planDate={mealGlance?.planDate ?? ''}
+              initialMeals={mealGlance?.meals ?? null}
+              defaultSlot={mealGlance?.defaultSlot ?? 'dinner'}
+              canEditMeals={Boolean(mealGlance?.canEdit)}
               listGlance={listGlance}
             />
-          </aside>
-
-          <div className="today-glance-main">
-            <div
-              className={`today-glance-cards grid w-full gap-3 ${
-                showSchedule ? 'sm:grid-cols-2' : 'grid-cols-1'
-              }`}
-            >
-              {showSchedule ? (
-                <GlanceCardLink
-                  href={scheduleGlance?.needsConnect ? '/settings#profile' : '/week#today'}
-                  label="Schedule"
-                  title={scheduleCopy.title}
-                  detail={scheduleCopy.detail}
-                  accent="schedule"
-                  mutedTitle={scheduleCopy.muted}
-                />
-              ) : null}
-              <DinnerTonightGlance
-                planDate={mealGlance?.planDate ?? ''}
-                initialMealTitle={mealGlance?.title}
-                title={dinnerTitle}
-                detail={dinnerDetail}
-                canEdit={Boolean(mealGlance?.canEdit)}
-                mutedTitle={!mealGlance?.title}
-              />
-            </div>
-
-            {showTasksBar ? (
-              <div className="today-glance-tasks min-h-0">
-                <WeekTasksBar glance={listGlance} />
-              </div>
-            ) : null}
 
             <Link
               href="/week#focus"
-              className="today-glance-focus kw-focus-line block rounded-2xl border border-[#E7E2DA] bg-white/80 px-4 py-2.5 transition-smooth hover:border-[#D4CFC6] sm:py-3"
+              className="today-glance-focus block text-center font-serif text-sm italic text-[#5C6478] transition-colors hover:text-primary-900 sm:text-base"
             >
-              <p className="glance-card-detail font-serif text-base font-medium text-primary-900 sm:text-lg">
-                Be present at dinner — phones away.
-              </p>
+              Be present at dinner — phones away.
             </Link>
           </div>
 
-          <WallPhotoFrame />
+          <div className="today-glance-side">
+            <WallPhotoFrame />
+            <TodayDayAgenda glance={scheduleGlance} />
+            <TodayPlannedCard
+              planDate={mealGlance?.planDate ?? ''}
+              meals={mealGlance?.meals ?? null}
+              specialSlots={mealGlance?.specialSlots ?? []}
+              upcoming={specialMeals?.meals ?? []}
+              canEdit={Boolean(mealGlance?.canEdit)}
+            />
+          </div>
         </div>
       </div>
 
       <MemoryPhoneLink />
     </div>
-  )
-}
-
-function buildScheduleCopy(scheduleGlance: TodayScheduleGlance | null): {
-  title: string
-  detail: string
-  muted: boolean
-} {
-  if (!scheduleGlance?.success) {
-    return { title: 'Schedule', detail: 'Could not load', muted: true }
-  }
-
-  if (scheduleGlance.needsConnect) {
-    return {
-      title: 'Connect calendar',
-      detail: 'Link Google in Settings → Profile',
-      muted: true,
-    }
-  }
-
-  if (scheduleGlance.nextEvent) {
-    const e = scheduleGlance.nextEvent
-    return {
-      title: `${e.timeLabel} · ${e.title}`,
-      detail: `${scheduleGlance.todayCount} today · ${e.memberName}`,
-      muted: false,
-    }
-  }
-
-  if (scheduleGlance.todayCount > 0) {
-    return {
-      title: `${scheduleGlance.todayCount} events today`,
-      detail: 'Tap for your home schedule',
-      muted: false,
-    }
-  }
-
-  return { title: '', detail: '', muted: true }
-}
-
-function buildDinnerDetail(
-  mealGlance: TonightMealGlance | null,
-  listGlance: TodayListGlance | null
-): string {
-  const hasMeal = Boolean(mealGlance?.title?.trim())
-  const shoppingCount = listGlance?.shopping.openCount ?? 0
-
-  if (hasMeal && shoppingCount > 0) {
-    return `${shoppingCount} on Groceries`
-  }
-  if (hasMeal) {
-    return 'Tap for walk-through'
-  }
-  if (mealGlance?.canEdit) {
-    return 'Pick on This week or tap to choose'
-  }
-  return 'Pro unlocks dinner walk-throughs for your home'
-}
-
-function GlanceCardLink({
-  href,
-  label,
-  title,
-  detail,
-  accent,
-  mutedTitle = false,
-}: {
-  href: string
-  label: string
-  title: string
-  detail: string
-  accent: 'schedule' | 'dinner'
-  mutedTitle?: boolean
-}) {
-  return (
-    <Link
-      href={href}
-      className={`today-glance-card surface-card block p-4 transition-smooth hover:border-[#D4CFC6] sm:p-5 lg:p-6 ${
-        accent === 'schedule' ? 'kw-card-schedule' : 'kw-card-dinner'
-      } kitchen-wall--animate`}
-    >
-      <p className="section-label mb-2">{label}</p>
-      <p
-        className={`glance-card-title font-serif font-medium ${
-          mutedTitle ? 'text-[#5C6478]' : 'text-primary-900'
-        }`}
-      >
-        {title}
-      </p>
-      <p className="glance-card-detail mt-1.5 leading-relaxed text-[#5C6478]">{detail}</p>
-    </Link>
   )
 }

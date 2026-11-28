@@ -69,7 +69,7 @@ export async function testDatabaseConnection(userId?: string): Promise<DatabaseT
 
     // Test 3: Check required tables
     logSuccess(context, 'Testing table accessibility...')
-    const tables = ['profiles', 'families', 'family_members', 'devotion_entries', 'vault_items']
+    const tables = ['profiles', 'families', 'family_members', 'family_wall_photos', 'list_items', 'meal_plans']
     
     for (const table of tables) {
       try {

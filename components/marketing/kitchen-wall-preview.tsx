@@ -88,7 +88,7 @@ export function KitchenWallPreview({ className }: { className?: string }) {
             </div>
 
             <p className="text-center text-[11px] text-[#5C6478]/80">
-              Memories on your phone · daily plan on the wall
+              Daily plan on the wall · family photos when idle
             </p>
           </div>
         </div>

@@ -20,10 +20,6 @@ export function Header() {
     pathname?.startsWith('/dashboard') ||
     pathname?.startsWith('/lists') ||
     pathname?.startsWith('/week') ||
-    pathname?.startsWith('/more') ||
-    pathname?.startsWith('/vault') ||
-    pathname?.startsWith('/reflection') ||
-    pathname?.startsWith('/memories') ||
     pathname?.startsWith('/settings') ||
     pathname?.startsWith('/upgrade')
   const isLegalPage = pathname === '/terms' || pathname === '/privacy'

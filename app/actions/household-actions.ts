@@ -43,12 +43,16 @@ export type HouseholdSettings = {
   name: string
   timezone: string | null
   needsTimezoneConfirm: boolean
+  /** Always-on diet rules for Luna and meal AI (e.g. "gluten free, no peanuts"). */
+  kitchenRules: string
   plan: 'free' | 'pro' | 'lifetime'
   isOwner: boolean
   members: HouseholdMember[]
   pendingInvitations: PendingHouseholdInvitation[]
   canInvite: boolean
 }
+
+export const MAX_KITCHEN_RULES_CHARS = 200
 
 export type HouseholdTimeContext = {
   success: boolean
@@ -125,7 +129,7 @@ export async function getHouseholdSettings(): Promise<{
 
     const { data: family, error: familyError } = await supabase
       .from('families')
-      .select('id, name, owner_id, timezone')
+      .select('id, name, owner_id, timezone, kitchen_rules')
       .eq('id', familyId)
       .single()
 
@@ -203,6 +207,7 @@ export async function getHouseholdSettings(): Promise<{
         name: family.name,
         timezone: normalizeHouseholdTimezone(family.timezone),
         needsTimezoneConfirm: !normalizeHouseholdTimezone(family.timezone),
+        kitchenRules: typeof family.kitchen_rules === 'string' ? family.kitchen_rules.trim() : '',
         plan,
         isOwner: family.owner_id === user.id,
         members,
@@ -327,6 +332,52 @@ export async function setHouseholdTimezone(timeZone: string): Promise<{
     console.error('setHouseholdTimezone error:', error)
     return { success: false, error: 'Could not save timezone' }
   }
+}
+
+/** Always-on kitchen rules for AI — any household member can update. */
+export async function updateKitchenRules(rules: string): Promise<{
+  success: boolean
+  kitchenRules?: string
+  error?: string
+}> {
+  try {
+    const supabase = await createClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) return { success: false, error: 'Not authenticated' }
+
+    const familyId = await resolveFamilyId(supabase, user.id)
+    if (!familyId) return { success: false, error: 'No household found' }
+
+    const kitchenRules = rules.trim().slice(0, MAX_KITCHEN_RULES_CHARS)
+    const { error } = await supabase
+      .from('families')
+      .update({ kitchen_rules: kitchenRules || null, updated_at: new Date().toISOString() })
+      .eq('id', familyId)
+
+    if (error) {
+      console.error('updateKitchenRules error:', error)
+      return { success: false, error: 'Couldn’t save kitchen rules.' }
+    }
+
+    revalidatePath('/dashboard')
+    revalidatePath('/week')
+    revalidatePath('/settings')
+    return { success: true, kitchenRules }
+  } catch (error) {
+    console.error('updateKitchenRules error:', error)
+    return { success: false, error: 'Couldn’t save kitchen rules.' }
+  }
+}
+
+/** Short rules string for AI prompts — empty when unset. */
+export async function getHouseholdKitchenRules(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  familyId: string
+): Promise<string> {
+  const { data } = await supabase.from('families').select('kitchen_rules').eq('id', familyId).maybeSingle()
+  return typeof data?.kitchen_rules === 'string' ? data.kitchen_rules.trim().slice(0, MAX_KITCHEN_RULES_CHARS) : ''
 }
 
 export async function updateHouseholdName(name: string): Promise<{

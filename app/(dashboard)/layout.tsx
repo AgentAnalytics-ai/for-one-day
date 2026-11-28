@@ -6,7 +6,6 @@ import { SimpleNav } from '@/components/dashboard/simple-nav'
 import { SupportFooter } from '@/components/support-footer'
 import { WallIdleGallery } from '@/components/dashboard/wall-idle-gallery'
 import { NavigationTour } from '@/components/onboarding/navigation-tour'
-import { KeyboardShortcuts } from '@/components/ui/keyboard-shortcuts'
 import { SkipLink } from '@/components/ui/skip-link'
 import { Suspense } from 'react'
 import { BrandEntrance } from '@/components/dashboard/brand-entrance'
@@ -69,7 +68,6 @@ export default async function DashboardLayout({
   return (
     <div id="app-shell" className="flex min-h-[100dvh] min-h-screen flex-col bg-transparent">
       <SkipLink />
-      <KeyboardShortcuts />
       <Suspense fallback={null}>
         <BrandEntrance />
       </Suspense>

@@ -1,4 +1,4 @@
-import { openai } from '@/lib/ai'
+import { jsonSchemaFormat, openai, OPENAI_MODEL, OPENAI_REASONING_EFFORT } from '@/lib/ai'
 import { stripStepPrefix } from '@/lib/dinner-helper-format'
 import { normalizeMealTitle } from '@/lib/meal-ai-shared'
 import {
@@ -9,6 +9,10 @@ import {
   type DinnerWalkContext,
 } from '@/lib/dinner-helper-grounding'
 
+/**
+ * Recipe AI (step 2) — timed walk-through steps for a chosen meal.
+ * Meal title ideas use lib/meal-suggest-ai.ts (step 1).
+ */
 export type DinnerHelperWalkStep = {
   time: string | null
   text: string
@@ -42,12 +46,36 @@ Rules:
 - Phases: now | prep | cook | serve. Optional realistic times on cook/serve (12-hour).
 - shoppingSuggestions: only items not already on their shopping list — empty array if none.
 - Calm and direct — not a recipe blog.
+- Vary wording each run — specific to this meal and timing, not a generic template.
 
 Examples (grounding):
 - Meal "Spaghetti", no notes → prep/cook/serve only; no texting, no freezer.
 - Meal "Tacos", notes "Sara starts rice, one GF" → include Sara step + GF step; nothing else invented.
 
 Return ONLY valid JSON. No markdown.`
+
+const DINNER_PLAN_FORMAT = jsonSchemaFormat('dinner_plan', {
+  type: 'object',
+  properties: {
+    mealTitle: { type: 'string' },
+    steps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          time: { type: ['string', 'null'] },
+          text: { type: 'string' },
+          phase: { type: 'string', enum: ['now', 'prep', 'cook', 'serve'] },
+        },
+        required: ['time', 'text', 'phase'],
+        additionalProperties: false,
+      },
+    },
+    shoppingSuggestions: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['mealTitle', 'steps', 'shoppingSuggestions'],
+  additionalProperties: false,
+})
 
 function normalizeSteps(
   parsed: DinnerHelperPlan & {
@@ -83,16 +111,27 @@ function normalizeSteps(
   return steps
 }
 
-function buildUserPrompt(ctx: DinnerWalkContext, mealHint: string, extra?: string): string {
+function buildUserPrompt(
+  ctx: DinnerWalkContext,
+  mealHint: string,
+  extra?: string,
+  recentDinners: string[] = []
+): string {
   const groundingBlock = buildGroundingFactsBlock(ctx)
+  const recentBlock =
+    recentDinners.length > 0
+      ? `Recent household dinners (for variety — do not repeat their exact step patterns):\n${recentDinners.map((t) => `- ${t}`).join('\n')}\n`
+      : ''
   return `${extra ? `${extra}\n\n` : ''}Timezone: ${ctx.timezone}
 Now: ${ctx.nowLabel}
 Dinner on the table: ${ctx.servingTime}
 
 Meal: ${mealHint}
 
-GROUNDING FACTS:
+${recentBlock}GROUNDING FACTS:
 ${groundingBlock}
+
+Fresh run — write steps specific to "${mealHint}" tonight, not a generic copy-paste plan.
 
 JSON:
 {
@@ -111,14 +150,14 @@ async function callDinnerPlan(
   if (!openai) return null
 
   const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+    model: OPENAI_MODEL,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       { role: 'user', content: userContent },
     ],
-    temperature: 0.3,
-    max_tokens: 1000,
-    response_format: { type: 'json_object' },
+    reasoning_effort: OPENAI_REASONING_EFFORT,
+    max_completion_tokens: 3000,
+    response_format: DINNER_PLAN_FORMAT,
   })
 
   const raw = completion.choices[0]?.message?.content
@@ -135,6 +174,7 @@ export async function generateDinnerHelperPlan(params: {
   cookName?: string | null
   householdNames?: string[]
   shoppingOnList?: string[]
+  recentDinners?: string[]
   now?: Date
 }): Promise<DinnerHelperPlan | null> {
   if (!openai) return null
@@ -144,6 +184,7 @@ export async function generateDinnerHelperPlan(params: {
   const servingTime = params.servingTime?.trim() || '6:00 PM'
   const householdNames = (params.householdNames ?? []).filter(Boolean)
   const shoppingOnList = (params.shoppingOnList ?? []).filter(Boolean)
+  const recentDinners = (params.recentDinners ?? []).filter(Boolean).slice(0, 8)
   const now = params.now ?? new Date()
 
   const ctx: DinnerWalkContext = {
@@ -161,7 +202,7 @@ export async function generateDinnerHelperPlan(params: {
   const grounding = { notes, householdNames }
 
   try {
-    let parsed = await callDinnerPlan(buildUserPrompt(ctx, mealHint))
+    let parsed = await callDinnerPlan(buildUserPrompt(ctx, mealHint, undefined, recentDinners))
     if (!parsed?.mealTitle) return null
 
     let steps = normalizeSteps(parsed).filter((s) => isStepGrounded(s.text, grounding))
@@ -171,7 +212,8 @@ export async function generateDinnerHelperPlan(params: {
         buildUserPrompt(
           ctx,
           mealHint,
-          'Previous draft had steps removed for breaking grounding rules. Write 6–10 cook steps for this meal only — no freezer, no texting, no pantry unless notes allow.'
+          'Previous draft had steps removed for breaking grounding rules. Write 6–10 cook steps for this meal only — no freezer, no texting, no pantry unless notes allow.',
+          recentDinners
         )
       )
       if (!parsed?.mealTitle) return null

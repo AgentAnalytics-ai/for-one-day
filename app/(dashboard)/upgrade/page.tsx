@@ -125,14 +125,14 @@ export default function UpgradePage() {
             </>
           }
           title="Run the full week"
-          subtitle="One Pro plan for your home — unlimited keepsakes, shared household features, and AI writing tools on your phone."
+          subtitle="One Pro plan for your home — shared household features and AI dinner help for everyone at home."
         />
 
         <div className="flex justify-center mb-8">
           <SubscriptionBadge tier={currentPlan} className="text-lg px-5 py-2" />
         </div>
         <p className="text-center text-sm text-gray-600 mb-8">
-          AI writing tools are included with Pro and Lifetime plans.
+          AI dinner ideas are included with Pro and Lifetime plans.
         </p>
         {accessSource === 'founder_referral' && accessEndsAt ? (
           <div className="mb-8 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm text-emerald-900">
@@ -215,19 +215,13 @@ export default function UpgradePage() {
                 <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-                <span>3 saved keepsakes</span>
+                <span>See Today, Lists, and This week</span>
               </li>
               <li className="flex items-center gap-3">
                 <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-                <span>10 people in Memories</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>Unlimited daily reflections</span>
+                <span>Kitchen wall photo slideshow</span>
               </li>
               <li className="flex items-center gap-3">
                 <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -251,25 +245,19 @@ export default function UpgradePage() {
                 <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-                <span>Unlimited saved keepsakes</span>
+                <span>Spouse inherits Pro — one subscription</span>
               </li>
               <li className="flex items-center gap-3">
                 <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-                <span>Unlimited people in Memories</span>
+                <span>Plan dinners and share lists together</span>
               </li>
               <li className="flex items-center gap-3">
                 <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
-                <span>Advanced memory organization</span>
-              </li>
-              <li className="flex items-center gap-3">
-                <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <span>AI writing tools (grammar + expansion)</span>
+                <span>AI dinner ideas and grocery suggestions</span>
               </li>
               <li className="flex items-center gap-3">
                 <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -341,13 +329,8 @@ export default function UpgradePage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/dashboard">
-              <PremiumButton variant="secondary">
-                Back to Dashboard
-              </PremiumButton>
-            </Link>
-            <Link href="/vault">
               <PremiumButton>
-                Start Saving Keepsakes
+                Back to Today
               </PremiumButton>
             </Link>
           </div>

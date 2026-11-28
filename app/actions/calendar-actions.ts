@@ -6,19 +6,28 @@ import { createServiceRoleClient } from '@/lib/supabase/service-role'
 import {
   fetchGoogleCalendarsEvents,
   getGoogleCalendarConfig,
+  isRevokedGoogleGrant,
   refreshGoogleAccessToken,
   tokenHasCalendarScope,
 } from '@/lib/google-calendar'
+import {
+  countAgendaEvents,
+  pickNextAgendaEvent,
+} from '@/lib/calendar-view-utils'
 import {
   mergeHouseholdEvents,
   pickNextEventToday,
   type HouseholdScheduleEvent,
 } from '@/lib/calendar-merge'
 import {
+  buildHouseholdDaysAhead,
+  getHouseholdDaysAhead,
   getHouseholdWeekDateKeys,
   householdDayRfc3339,
   HOUSEHOLD_TZ,
+  SCHEDULE_AGENDA_DAYS,
   toHouseholdDateKey,
+  type HouseholdWeekDay,
 } from '@/lib/household-dates'
 import { householdHasSharedPlan, resolveFamilyId } from '@/lib/household'
 import { resolveHouseholdTimezone } from '@/lib/household-timezone'
@@ -54,27 +63,39 @@ export type GoogleCalendarStatus = {
 
 export type TodayScheduleGlance = {
   success: boolean
+  /** Today's household events — all-day first, then by start time. */
+  todayEvents: HouseholdScheduleEvent[]
   nextEvent: HouseholdScheduleEvent | null
+  /** First event from today through the 30-day agenda window. */
+  nextUpcomingEvent: HouseholdScheduleEvent | null
+  nextUpcomingDayLabel: string | null
   todayCount: number
+  weekAheadCount: number
+  upcomingMonthCount: number
   connectedMembers: number
   householdMembers: number
   needsConnect: boolean
+  /** Pro (or lifetime) — can start Google OAuth from Today. */
+  canConnect: boolean
   error?: string
 }
 
 export type WeekScheduleData = {
   success: boolean
   eventsByDate: Record<string, HouseholdScheduleEvent[]>
+  agendaDays: HouseholdWeekDay[]
   connectedMembers: number
   householdMembers: number
   error?: string
 }
 
-function weekFetchBounds(timeZone: string): { timeMin: string; timeMax: string } {
-  const keys = getHouseholdWeekDateKeys(new Date(), timeZone)
+function scheduleFetchBounds(timeZone: string): { timeMin: string; timeMax: string } {
+  const weekKeys = getHouseholdWeekDateKeys(new Date(), timeZone)
+  const agendaKeys = getHouseholdDaysAhead(SCHEDULE_AGENDA_DAYS, new Date(), timeZone)
+  const keys = [...weekKeys, ...agendaKeys].sort()
   return {
     timeMin: householdDayRfc3339(keys[0], 'start', timeZone),
-    timeMax: householdDayRfc3339(keys[6], 'end', timeZone),
+    timeMax: householdDayRfc3339(keys[keys.length - 1], 'end', timeZone),
   }
 }
 
@@ -177,13 +198,14 @@ async function fetchHouseholdGoogleEvents(): Promise<{
     }
   }
 
-  const { timeMin, timeMax } = weekFetchBounds(timeZone)
+  const { timeMin, timeMax } = scheduleFetchBounds(timeZone)
   const batches: Array<{
     memberUserId: string
     memberName: string
     displayColor: string
     events: Awaited<ReturnType<typeof fetchGoogleCalendarsEvents>>
   }> = []
+  let revokedCount = 0
 
   for (const connection of googleConnections) {
     try {
@@ -202,13 +224,21 @@ async function fetchHouseholdGoogleEvents(): Promise<{
         events,
       })
     } catch (error) {
+      if (isRevokedGoogleGrant(error)) {
+        await admin.from('calendar_connections').delete().eq('id', connection.id)
+        revokedCount += 1
+        console.warn(
+          `Google Calendar access expired for user ${connection.user_id} — connection removed; reconnect in Settings.`
+        )
+        continue
+      }
       console.error(`Calendar fetch failed for user ${connection.user_id}:`, error)
     }
   }
 
   return {
     events: mergeHouseholdEvents(batches, timeZone),
-    connectedMembers: googleConnections.length,
+    connectedMembers: googleConnections.length - revokedCount,
     householdMembers: memberIds.length,
   }
 }
@@ -246,25 +276,31 @@ export async function getGoogleCalendarStatus(): Promise<GoogleCalendarStatus> {
 
     const { data } = await admin
       .from('calendar_connections')
-      .select('account_email, refresh_token')
+      .select('id, account_email, refresh_token')
       .eq('user_id', user.id)
       .eq('provider', 'google')
       .maybeSingle()
 
     let needsCalendarPermission = false
+    let connected = Boolean(data)
     if (data?.refresh_token) {
       try {
         const refreshed = await refreshGoogleAccessToken(data.refresh_token)
         needsCalendarPermission = !tokenHasCalendarScope(refreshed.scope)
-      } catch {
-        needsCalendarPermission = true
+      } catch (error) {
+        if (isRevokedGoogleGrant(error)) {
+          await admin.from('calendar_connections').delete().eq('id', data.id)
+          connected = false
+        } else {
+          needsCalendarPermission = true
+        }
       }
     }
 
     return {
       configured,
-      connected: Boolean(data),
-      email: data?.account_email ?? null,
+      connected,
+      email: connected ? data?.account_email ?? null : null,
       canConnect,
       needsCalendarPermission,
     }
@@ -283,11 +319,17 @@ export async function getGoogleCalendarStatus(): Promise<GoogleCalendarStatus> {
 export async function getTodayScheduleGlance(): Promise<TodayScheduleGlance> {
   const empty: TodayScheduleGlance = {
     success: true,
+    todayEvents: [],
     nextEvent: null,
+    nextUpcomingEvent: null,
+    nextUpcomingDayLabel: null,
     todayCount: 0,
+    weekAheadCount: 0,
+    upcomingMonthCount: 0,
     connectedMembers: 0,
     householdMembers: 0,
     needsConnect: true,
+    canConnect: false,
   }
 
   try {
@@ -300,24 +342,50 @@ export async function getTodayScheduleGlance(): Promise<TodayScheduleGlance> {
       ? await resolveHouseholdTimezone(supabase, familyId)
       : HOUSEHOLD_TZ
     const todayKey = toHouseholdDateKey(new Date(), timeZone)
+    const agendaDays = buildHouseholdDaysAhead(SCHEDULE_AGENDA_DAYS, new Date(), timeZone)
+    const canConnect = user ? await householdHasSharedPlan(supabase, user.id) : false
 
     const { events, connectedMembers, householdMembers, error } =
       await fetchHouseholdGoogleEvents()
 
     if (error) {
-      return { ...empty, success: false, error }
+      return { ...empty, success: false, canConnect, error }
     }
 
-    const todayEvents = events.filter((e) => e.dateKey === todayKey)
+    const eventsByDate: Record<string, HouseholdScheduleEvent[]> = {}
+    for (const event of events) {
+      if (!eventsByDate[event.dateKey]) {
+        eventsByDate[event.dateKey] = []
+      }
+      eventsByDate[event.dateKey].push(event)
+    }
+
+    const todayEvents = events
+      .filter((e) => e.dateKey === todayKey)
+      .sort((a, b) =>
+        a.allDay !== b.allDay ? (a.allDay ? -1 : 1) : a.startsAt.localeCompare(b.startsAt)
+      )
     const nextEvent = pickNextEventToday(events, todayKey)
+    const nextUpcoming = pickNextAgendaEvent(agendaDays, eventsByDate)
+    const weekKeys = getHouseholdWeekDateKeys(new Date(), timeZone).filter((key) => key >= todayKey)
 
     return {
       success: true,
+      todayEvents,
       nextEvent,
+      nextUpcomingEvent: nextUpcoming?.event ?? null,
+      nextUpcomingDayLabel: nextUpcoming
+        ? nextUpcoming.day.isToday
+          ? 'Today'
+          : `${nextUpcoming.day.weekdayShort} ${nextUpcoming.day.dateNum}`
+        : null,
       todayCount: todayEvents.length,
+      weekAheadCount: events.filter((e) => weekKeys.includes(e.dateKey)).length,
+      upcomingMonthCount: countAgendaEvents(agendaDays, eventsByDate),
       connectedMembers,
       householdMembers,
       needsConnect: connectedMembers === 0,
+      canConnect,
     }
   } catch (error) {
     console.error('getTodayScheduleGlance error:', error)
@@ -331,16 +399,27 @@ export async function getWeekScheduleData(): Promise<WeekScheduleData> {
   const empty: WeekScheduleData = {
     success: true,
     eventsByDate: {},
+    agendaDays: buildHouseholdDaysAhead(SCHEDULE_AGENDA_DAYS),
     connectedMembers: 0,
     householdMembers: 0,
   }
 
   try {
+    const supabase = await createClient()
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    const familyId = user ? await resolveFamilyId(supabase, user.id) : null
+    const timeZone = familyId
+      ? await resolveHouseholdTimezone(supabase, familyId)
+      : HOUSEHOLD_TZ
+    const agendaDays = buildHouseholdDaysAhead(SCHEDULE_AGENDA_DAYS, new Date(), timeZone)
+
     const { events, connectedMembers, householdMembers, error } =
       await fetchHouseholdGoogleEvents()
 
     if (error) {
-      return { ...empty, success: false, error }
+      return { ...empty, agendaDays, success: false, error }
     }
 
     const eventsByDate: Record<string, HouseholdScheduleEvent[]> = {}
@@ -354,6 +433,7 @@ export async function getWeekScheduleData(): Promise<WeekScheduleData> {
     return {
       success: true,
       eventsByDate,
+      agendaDays,
       connectedMembers,
       householdMembers,
     }

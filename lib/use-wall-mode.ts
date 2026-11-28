@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 /**
  * Kitchen wall = landscape tablet at lg+.
- * Wall gets daily ops only; phone gets More (memories/keepsakes).
+ * Wall gets a settings gear instead of the profile menu.
  */
 export function useWallMode() {
   const [isWall, setIsWall] = useState(false)

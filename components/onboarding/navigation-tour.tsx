@@ -28,11 +28,11 @@ const TOUR_STEPS: TourStep[] = [
     href: '/lists'
   },
   {
-    id: 'more',
-    title: 'More',
-    description: 'Memories, keepsakes, and capture — reflective work stays on your phone.',
-    target: 'a[href="/more"]',
-    href: '/more'
+    id: 'week',
+    title: 'This week',
+    description: 'Dinners and the family calendar for the days ahead.',
+    target: 'a[href="/week"]',
+    href: '/week'
   },
 ]
 

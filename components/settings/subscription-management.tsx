@@ -104,9 +104,9 @@ export function SubscriptionManagement() {
             </h3>
             <p className="text-sm text-gray-600">
               {subscription.plan === 'free' 
-                ? 'Limited to 3 saved keepsakes'
+                ? 'Daily plan and wall photos'
                 : subscription.plan === 'pro'
-                ? 'Unlimited keepsakes and features'
+                ? 'All features for your household'
                 : 'Lifetime access to all features'
               }
             </p>
@@ -175,7 +175,7 @@ export function SubscriptionManagement() {
           <div>
             <h4 className="card-heading mb-3">Upgrade to Pro</h4>
             <p className="text-sm text-gray-600 mb-4">
-              Get unlimited keepsakes and access to all premium features.
+              Get AI dinner help and all premium features for your household.
             </p>
             <button
               onClick={() => window.location.href = '/upgrade'}

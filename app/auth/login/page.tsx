@@ -41,7 +41,7 @@ export default async function LoginPage({
             </h1>
             
             <p className="text-lg sm:text-xl text-gray-600 leading-relaxed max-w-sm mx-auto font-light">
-              Continue your legacy journey
+              Your home&apos;s daily plan is waiting
             </p>
           </div>
 
@@ -98,7 +98,7 @@ export default async function LoginPage({
           {/* Trust Elements */}
           <div className="mt-10 text-center">
             <p className="text-xs text-gray-500 leading-relaxed font-medium">
-              Secure · Fast · Your legacy vault
+              Secure · Fast · Your family&apos;s daily plan
             </p>
           </div>
           </div>

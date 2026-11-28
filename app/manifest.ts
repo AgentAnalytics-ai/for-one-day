@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'For One Day',
     short_name: 'ForOneDay',
-    description: 'Capture meaningful memories for people you love.',
+    description: 'Dinner, schedule, and lists for your home — on one calm kitchen wall.',
     start_url: '/',
     display: 'standalone',
     background_color: '#F8FAFC',

@@ -15,9 +15,11 @@ import {
   type MealIdea,
 } from '@/app/actions/meal-idea-actions'
 import type { DinnerHelperPlan } from '@/lib/dinner-helper-ai'
+import { MEAL_SLOT_LABEL, MEAL_SLOT_SERVING_TIME, type MealSlot } from '@/lib/meal-slots'
 import { DinnerWalkthrough } from '@/components/planner/dinner-walkthrough'
 import { MealPickerChips } from '@/components/planner/meal-picker-chips'
 import { MealNoteChips } from '@/components/planner/meal-note-chips'
+import { AiProcessBadge } from '@/components/ui/ai-process-badge'
 
 type DinnerHelperProps = {
   planDate: string
@@ -28,6 +30,8 @@ type DinnerHelperProps = {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   hideTrigger?: boolean
+  /** Which meal of the day a saved result goes to. */
+  slot?: MealSlot
 }
 
 export function DinnerHelper({
@@ -39,6 +43,7 @@ export function DinnerHelper({
   open: controlledOpen,
   onOpenChange,
   hideTrigger = false,
+  slot = 'dinner',
 }: DinnerHelperProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
   const [mounted, setMounted] = useState(false)
@@ -46,7 +51,7 @@ export function DinnerHelper({
   const [fromWeekPlan, setFromWeekPlan] = useState(Boolean(initialMealTitle?.trim()))
   const [changingMeal, setChangingMeal] = useState(false)
   const [notes, setNotes] = useState('')
-  const [servingTime, setServingTime] = useState('6:00 PM')
+  const [servingTime, setServingTime] = useState(MEAL_SLOT_SERVING_TIME[slot])
   const [plan, setPlan] = useState<DinnerHelperPlan | null>(null)
   const [selectedShop, setSelectedShop] = useState<Set<number>>(new Set())
   const [error, setError] = useState<string | null>(null)
@@ -203,6 +208,7 @@ export function DinnerHelper({
       const result = await applyDinnerHelperResults({
         planDate,
         mealTitle: saveMeal ? plan.mealTitle : undefined,
+        slot,
         shoppingItems: items,
       })
       if (!result.success) {
@@ -210,7 +216,9 @@ export function DinnerHelper({
         return
       }
       const parts: string[] = []
-      if (result.mealSaved) parts.push('Set for tonight — everyone sees it on Today')
+      if (result.mealSaved) {
+        parts.push(`Set for ${MEAL_SLOT_LABEL[slot].toLowerCase()} — everyone sees it on Today`)
+      }
       if (result.itemsAdded > 0) {
         parts.push(
           result.itemsAdded === 1
@@ -275,16 +283,22 @@ export function DinnerHelper({
 
               <header className="flex items-start justify-between gap-3 border-b border-[#E7E2DA] px-5 py-4 sm:pt-4">
                 <div>
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                    <AiProcessBadge step="recipe" />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5C6478]">
+                      Step 2
+                    </span>
+                  </div>
                   <h2
                     id="dinner-helper-title"
                     className="font-serif text-xl font-medium text-primary-900"
                   >
-                    Dinner tonight
+                    Recipe walk-through
                   </h2>
                   <p className="mt-0.5 text-sm text-[#5C6478]">
                     {weekPlanLocked
-                      ? 'From your week — walk through or change it'
-                      : 'Tap a meal or pick a mood — then walk through it'}
+                      ? `Turn ${slot === 'dinner' ? 'tonight’s meal' : `today’s ${MEAL_SLOT_LABEL[slot].toLowerCase()}`} into timed steps for your home.`
+                      : 'Pick a meal first — then we build the cook plan.'}
                   </p>
                 </div>
                 <button
@@ -318,8 +332,8 @@ export function DinnerHelper({
                 {!plan ? (
                   <div className="space-y-4 pb-2">
                     {weekPlanLocked ? (
-                      <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-4 py-3.5">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-amber-900/70">
+                      <div className="rounded-xl border border-primary-200/80 bg-primary-50/40 px-4 py-3.5">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#5C6478]">
                           From your week
                         </p>
                         <p className="mt-1 font-serif text-xl font-medium text-primary-900">
@@ -344,6 +358,8 @@ export function DinnerHelper({
                           recentDinners={recentDinners}
                           selectedTitle={mealHint}
                           onSelectTitle={selectTitle}
+                          notes={notes}
+                          canUseAi={canUse}
                         />
                       )
                     ) : null}
@@ -460,7 +476,10 @@ export function DinnerHelper({
                         Lining up your steps…
                       </>
                     ) : (
-                      'Walk me through it'
+                      <>
+                        <AiProcessBadge step="recipe" className="mr-1" />
+                        Build recipe plan
+                      </>
                     )}
                   </button>
                 </footer>
@@ -477,7 +496,7 @@ export function DinnerHelper({
         <button
           type="button"
           onClick={openSheet}
-          className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/90 bg-amber-50/80 px-3 py-1.5 text-xs font-medium text-amber-950 transition-smooth hover:bg-amber-100/90 active:scale-[0.98]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E2DA] bg-white px-3 py-1.5 text-xs font-medium text-primary-900 transition-smooth hover:border-[#D4CFC6] hover:bg-[#FAF7F2] active:scale-[0.98]"
         >
           <ChefHat className="h-3.5 w-3.5" />
           Need a hand?

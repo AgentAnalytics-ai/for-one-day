@@ -9,6 +9,7 @@ import { HouseholdSettings } from '@/components/settings/household-settings'
 import { SubscriptionManagement } from '@/components/settings/subscription-management'
 import { AccountManagement } from '@/components/settings/account-management'
 import { SignOutSection } from '@/components/settings/sign-out-section'
+import { WallGalleryManager } from '@/components/gallery/wall-gallery-manager'
 import { SupportContactButton } from '@/components/support-contact-button'
 import {
   SettingsTabs,
@@ -25,21 +26,10 @@ interface Profile {
   plan: string
   created_at?: string
   updated_at?: string
-  emergency_contact_email?: string
-  emergency_contact_name?: string
-  emergency_contact_phone?: string
-  emergency_contact_relationship?: string
-  emergency_access_enabled?: boolean
-  emergency_access_notes?: string
-  executor_name?: string
-  executor_email?: string
-  executor_phone?: string
-  executor_relationship?: string
 }
 
 /**
- * Family settings — household, profile, plan, account.
- * Memories live at /more (phone), not here.
+ * Family settings — household, wall photos, profile, plan, account.
  */
 export default function SettingsPage() {
   const router = useRouter()
@@ -83,12 +73,7 @@ export default function SettingsPage() {
   useEffect(() => {
     const syncHash = () => {
       if (typeof window === 'undefined') return
-      const hash = window.location.hash
-      if (hash === '#more') {
-        router.replace('/more')
-        return
-      }
-      setActiveTab(settingsTabFromHash(hash))
+      setActiveTab(settingsTabFromHash(window.location.hash))
     }
     syncHash()
     window.addEventListener('hashchange', syncHash)
@@ -119,13 +104,24 @@ export default function SettingsPage() {
 
       <header className="mb-6 text-center">
         <h1 className="page-title">Family</h1>
-        <p className="page-subtitle mt-1">Household, plan, and your profile.</p>
+        <p className="page-subtitle mt-1">Household, wall photos, plan, and your profile.</p>
       </header>
 
       <SettingsTabs active={activeTab} onChange={selectTab} />
 
       <div className="surface-card p-5 sm:p-6">
         {activeTab === 'household' && <HouseholdSettings />}
+        {activeTab === 'photos' && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="section-title text-primary-900">Kitchen tablet photos</h2>
+              <p className="mt-1 text-sm text-[#5C6478]">
+                These rotate on the wall when nobody is using it.
+              </p>
+            </div>
+            <WallGalleryManager />
+          </div>
+        )}
         {activeTab === 'profile' && (
           <div className="space-y-8">
             <ProfileSettingsView profile={profile} onUpdate={loadProfile} />

@@ -25,7 +25,7 @@ export function AccountManagement({ profile }: AccountManagementProps) {
   }
 
   const handleDeleteAccount = () => {
-    if (confirm('Are you sure you want to delete your account? This action cannot be undone and will permanently delete all your legacy notes, reflections, and data.')) {
+    if (confirm('Are you sure you want to delete your account? This action cannot be undone and will permanently delete your account and data.')) {
       setIsDeleting(true)
       window.location.href = '/delete-account'
     }
@@ -41,7 +41,7 @@ export function AccountManagement({ profile }: AccountManagementProps) {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-gray-900">Email Notifications</p>
-            <p className="text-sm text-gray-500">Receive weekly reflections and important updates</p>
+            <p className="text-sm text-gray-500">Receive household invites and important updates</p>
           </div>
           <label className="flex items-center">
             <input

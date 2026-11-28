@@ -51,6 +51,11 @@ export function greetingForHour(hour: number): string {
   return 'Good evening'
 }
 
+/** Evening ambient — matches “Good evening” from 5 PM household time. */
+export function isEveningHour(hour: number): boolean {
+  return hour >= 17
+}
+
 export function hourInTimezone(date: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,

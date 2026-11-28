@@ -27,7 +27,7 @@ export function WeekTasksBar({ glance }: WeekTasksBarProps) {
         className={cn(
           'touch-tablet inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
           groceryCount > 0
-            ? 'border-amber-200/90 bg-amber-50/90 text-amber-950 hover:bg-amber-100/90'
+            ? 'border-primary-200/90 bg-primary-50/80 text-primary-900 hover:bg-primary-100/70'
             : 'border-[#E7E2DA] bg-white text-[#5C6478] hover:border-[#D4CFC6]'
         )}
       >

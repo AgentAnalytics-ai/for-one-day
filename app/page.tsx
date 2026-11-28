@@ -6,7 +6,7 @@ import { KitchenWallPreview } from '@/components/marketing/kitchen-wall-preview'
 import { RevealOnScroll } from '@/components/ui/reveal-on-scroll'
 
 /**
- * 2027 marketing surface — daily plan lead, memories as plus.
+ * 2027 marketing surface — daily plan lead, wall photos as plus.
  * Product IA (Step 8) unchanged; outward psychology aligned with brand-vision.
  */
 export default async function HomePage() {
@@ -36,7 +36,7 @@ export default async function HomePage() {
 
             <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-[#5C6478] md:text-xl lg:mx-0">
               Dinner, schedule, and lists — glanceable on the kitchen tablet.
-              Save memories and keepsakes on your phone when you&apos;re ready.
+              Family photos rotate on the wall when nobody&apos;s using it.
             </p>
 
             <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row lg:justify-start">
@@ -68,7 +68,7 @@ export default async function HomePage() {
             <div className="mb-14 text-center">
               <p className="section-label mb-3">Three steps</p>
               <h2 className="text-3xl font-serif font-light text-primary-900 md:text-4xl">
-                Calm at home. Depth on your phone.
+                Calm at home. Easy from your phone.
               </h2>
             </div>
           </RevealOnScroll>
@@ -91,8 +91,8 @@ export default async function HomePage() {
             <RevealOnScroll stagger={3}>
               <StepCard
                 step="3"
-                title="Save what lasts"
-                description="On your phone, save a memory or write a keepsake for the people you love."
+                title="Fill the wall"
+                description="Add family photos from your phone. They rotate on the kitchen tablet when it's idle."
               />
             </RevealOnScroll>
           </div>
@@ -109,8 +109,8 @@ export default async function HomePage() {
                 Different screens. Same household.
               </h2>
               <p className="mx-auto mt-4 max-w-2xl text-[#5C6478]">
-                The kitchen wall is for daily ops — not memory browsing.
-                Reflective work lives on your phone, inside More.
+                The kitchen wall is for daily ops and family photos.
+                Your phone is for quick adds on the go.
               </p>
             </div>
           </RevealOnScroll>
@@ -129,10 +129,10 @@ export default async function HomePage() {
             <RevealOnScroll stagger={2}>
               <div className="surface-card p-6 md:p-8">
                 <span className="page-eyebrow mb-4">Your phone</span>
-                <h3 className="card-heading mb-3">Today · Lists · This week · More</h3>
+                <h3 className="card-heading mb-3">Today · Lists · This week</h3>
                 <p className="text-sm leading-relaxed text-[#5C6478]">
-                  Inside More: memories, keepsakes, and family.
-                  One subtle memory line on Today — tap when you&apos;re ready.
+                  Add to the grocery list in the store, plan dinner on the drive home,
+                  and upload photos for the wall.
                 </p>
               </div>
             </RevealOnScroll>
@@ -147,7 +147,7 @@ export default async function HomePage() {
             <div className="mb-12 text-center">
               <p className="section-label mb-3">The plus</p>
               <h2 className="text-3xl font-serif font-light text-primary-900 md:text-4xl">
-                Daily plan first. Memories when it matters.
+                Daily plan first. Family on the wall.
               </h2>
             </div>
           </RevealOnScroll>
@@ -167,8 +167,8 @@ export default async function HomePage() {
             </RevealOnScroll>
             <RevealOnScroll stagger={3}>
               <FeatureCard
-                title="Memories & keepsakes"
-                preview="A note for Sara · A keepsake for Josie"
+                title="Wall photos"
+                preview="Beach day · First bike · Grandma's birthday"
               />
             </RevealOnScroll>
           </div>
@@ -217,8 +217,8 @@ export default async function HomePage() {
             </RevealOnScroll>
             <RevealOnScroll stagger={3}>
               <FAQItem
-                question="Where do memories live?"
-                answer="On your phone, inside More — not as a tab on the kitchen wall. Save a memory or write a keepsake when you're ready."
+                question="What shows when nobody's using the tablet?"
+                answer="Your family photos, full screen, with the time and date in the corner. Tap the sun to jump back to Today."
               />
             </RevealOnScroll>
           </div>
@@ -233,7 +233,7 @@ export default async function HomePage() {
               Start with Today
             </h2>
             <p className="mx-auto mt-4 max-w-lg text-[#5C6478]">
-              Set up your home&apos;s daily plan free. Add memories and keepsakes whenever you&apos;re ready.
+              Set up your home&apos;s daily plan free. Add family photos for the wall whenever you&apos;re ready.
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <Link href="/auth/signup" className="btn-primary touch-tablet px-8 py-3.5 text-base">
@@ -299,9 +299,8 @@ function PricingTable() {
         description="Start your home's daily plan"
         features={[
           'Household setup',
-          '3 saved keepsakes',
-          '10 people in Memories',
-          'Daily reflections on phone',
+          'See Today, Lists, and This week',
+          'Kitchen wall photo slideshow',
         ]}
         cta="Start with Today"
         href="/auth/signup"
@@ -314,9 +313,9 @@ function PricingTable() {
         description="Run the full week for your household"
         features={[
           'Spouse inherits Pro — one subscription',
-          'Unlimited keepsakes',
-          'Unlimited people in Memories',
-          'AI writing tools on phone',
+          'Plan dinners and share lists together',
+          'AI dinner ideas and grocery suggestions',
+          'Priority support',
         ]}
         cta="Run the full week"
         href="/auth/signup"

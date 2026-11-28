@@ -25,7 +25,7 @@ interface HouseholdChromeProps {
 
 /**
  * Persistent household context — which home you're in (Step 4 polish).
- * Links to Settings; does not replace Today/memories content.
+ * Links to Settings; does not replace Today content.
  */
 export function HouseholdChrome({
   household,

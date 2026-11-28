@@ -68,9 +68,13 @@ export async function GET(request: Request) {
 
     let refreshToken = tokens.refresh_token ?? null
     if (!refreshToken && existing?.refresh_token) {
-      const refreshed = await refreshGoogleAccessToken(existing.refresh_token)
-      if (tokenHasCalendarScope(refreshed.scope)) {
-        refreshToken = existing.refresh_token
+      try {
+        const refreshed = await refreshGoogleAccessToken(existing.refresh_token)
+        if (tokenHasCalendarScope(refreshed.scope)) {
+          refreshToken = existing.refresh_token
+        }
+      } catch (refreshError) {
+        console.error('Existing Google refresh token unusable on reconnect:', refreshError)
       }
     }
 

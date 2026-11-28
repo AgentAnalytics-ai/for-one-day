@@ -5,6 +5,7 @@ import { SunMotif } from '@/components/brand/sun-motif'
 import { useWallMode } from '@/lib/use-wall-mode'
 import { useWallSlideshow } from '@/lib/use-wall-slideshow'
 import { WallSlideshowCanvas } from '@/components/dashboard/wall-slideshow-canvas'
+import { hourInTimezone, isEveningHour } from '@/lib/household-timezone'
 import type { WallSlideshowImage } from '@/lib/wall-slideshow'
 
 type WallPhotoFullscreenProps = {
@@ -15,58 +16,39 @@ type WallPhotoFullscreenProps = {
   mode?: 'focus' | 'idle'
 }
 
-function formatWallClock(timeZone: string) {
+function formatWallDate(timeZone: string) {
   try {
     return new Intl.DateTimeFormat(undefined, {
       timeZone,
-      weekday: 'long',
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date())
+  } catch {
+    return new Intl.DateTimeFormat(undefined, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date())
+  }
+}
+
+function formatWallTime(timeZone: string) {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      timeZone,
       hour: 'numeric',
       minute: '2-digit',
     }).format(new Date())
   } catch {
     return new Intl.DateTimeFormat(undefined, {
-      weekday: 'long',
       hour: 'numeric',
       minute: '2-digit',
     }).format(new Date())
   }
 }
 
-function GalleryChromeBar({
-  mode,
-  clock,
-  onClose,
-}: {
-  mode: 'focus' | 'idle'
-  clock?: string
-  onClose: () => void
-}) {
-  return (
-    <header className="wall-photo-fullscreen__bar shrink-0">
-      <div className="wall-photo-fullscreen__brand">
-        <SunMotif animated className="h-6 w-auto sm:h-7" />
-        <span className="font-serif text-sm font-medium tracking-[-0.01em] text-primary-950 sm:text-base">
-          For One Day
-        </span>
-      </div>
-      {mode === 'idle' && clock ? (
-        <p className="wall-photo-fullscreen__clock font-serif text-sm font-medium text-primary-900 sm:text-base">
-          {clock}
-        </p>
-      ) : (
-        <button
-          type="button"
-          onClick={onClose}
-          className="wall-photo-fullscreen__close touch-tablet text-sm font-medium text-[#5C6478] transition-colors hover:text-primary-900"
-        >
-          Close
-        </button>
-      )}
-    </header>
-  )
-}
-
-/** Gallery — white chrome, photo on mat. */
+/** Gallery — photo on mat, sun mark only (no chrome bar). */
 export function WallPhotoFullscreen({
   open,
   onClose,
@@ -74,7 +56,11 @@ export function WallPhotoFullscreen({
   timezone,
   mode = 'focus',
 }: WallPhotoFullscreenProps) {
-  const [clock, setClock] = useState(() => formatWallClock(timezone))
+  const [wallDate, setWallDate] = useState(() => formatWallDate(timezone))
+  const [wallTime, setWallTime] = useState(() => formatWallTime(timezone))
+  const [isEvening, setIsEvening] = useState(() =>
+    isEveningHour(hourInTimezone(new Date(), timezone))
+  )
 
   useEffect(() => {
     if (!open) return
@@ -86,46 +72,56 @@ export function WallPhotoFullscreen({
   }, [open, onClose])
 
   useEffect(() => {
-    if (!open || mode !== 'idle') return
-    setClock(formatWallClock(timezone))
-    const t = setInterval(() => setClock(formatWallClock(timezone)), 30_000)
+    if (!open) return
+    const tick = () => {
+      const now = new Date()
+      setWallDate(formatWallDate(timezone))
+      setWallTime(formatWallTime(timezone))
+      setIsEvening(isEveningHour(hourInTimezone(now, timezone)))
+    }
+    tick()
+    const t = setInterval(tick, 30_000)
     return () => clearInterval(t)
-  }, [open, mode, timezone])
+  }, [open, timezone])
 
   if (!open || images.length === 0) return null
 
   return (
     <div
-      className="wall-photo-fullscreen fixed inset-0 z-[200] flex flex-col bg-white"
+      className="wall-photo-fullscreen fixed inset-0 z-[200] bg-[#F3EDE4]"
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'idle' ? 'Kitchen tablet gallery' : 'Full screen photos'}
     >
-      <GalleryChromeBar mode={mode} clock={clock} onClose={onClose} />
-
-      <div className="wall-photo-fullscreen__stage min-h-0 flex-1">
-        <WallSlideshowCanvas images={images} variant="fullscreen" fit="contain" className="h-full w-full" />
-      </div>
-
-      <footer className="wall-photo-fullscreen__bar wall-photo-fullscreen__bar--foot shrink-0">
-        {mode === 'focus' ? (
+      <div className="wall-photo-fullscreen__stage relative h-full w-full">
+        <div className="wall-photo-fullscreen__hud">
           <button
             type="button"
             onClick={onClose}
-            className="touch-tablet btn-primary mx-auto w-full max-w-xs"
+            className="wall-photo-fullscreen__home touch-tablet"
+            aria-label={mode === 'idle' ? 'Wake tablet' : 'Back to Today'}
           >
-            Back to Today
+            <SunMotif animated tone={isEvening ? 'evening' : 'day'} className="h-6 w-auto sm:h-7" />
           </button>
-        ) : (
+          <div className="wall-photo-fullscreen__meta" aria-live="polite">
+            <p className="wall-photo-fullscreen__time">{wallTime}</p>
+            <p className="wall-photo-fullscreen__date">{wallDate}</p>
+          </div>
+        </div>
+
+        <WallSlideshowCanvas images={images} variant="fullscreen" fit="contain" className="h-full w-full" />
+
+        {mode === 'idle' ? (
           <button
             type="button"
             onClick={onClose}
-            className="touch-tablet mx-auto text-sm font-medium text-[#5C6478] transition-colors hover:text-primary-900"
+            className="wall-photo-fullscreen__wake touch-tablet absolute inset-x-0 bottom-0 z-10"
+            aria-label="Tap to wake"
           >
             Tap to wake
           </button>
-        )}
-      </footer>
+        ) : null}
+      </div>
     </div>
   )
 }

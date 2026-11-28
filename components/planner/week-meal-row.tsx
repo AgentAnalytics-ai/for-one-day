@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import { Check, Pencil, Plus, X } from 'lucide-react'
-import { clearMealPlan, setMealPlan, type MealPlanRow } from '@/app/actions/meal-actions'
+import { Check, Pencil, Plus, Star, X } from 'lucide-react'
+import { setMealPlan, type MealPlanRow } from '@/app/actions/meal-actions'
 import { getMealPickerContext } from '@/app/actions/meal-picker-actions'
 import { DinnerHelper } from '@/components/planner/dinner-helper'
 import { MealPickerChips } from '@/components/planner/meal-picker-chips'
@@ -74,9 +74,7 @@ export function WeekMealRow({
         return
       }
       setMeal(result.meal ?? null)
-      if (!draft.trim()) {
-        setMeal(null)
-      } else {
+      if (draft.trim()) {
         setJustSaved(true)
         window.setTimeout(() => setJustSaved(false), 900)
       }
@@ -87,27 +85,35 @@ export function WeekMealRow({
   const handleClear = () => {
     setError(null)
     startTransition(async () => {
-      const result = await clearMealPlan(day.dateKey)
+      const result = await setMealPlan(day.dateKey, '')
       if (!result.success) {
         setError(result.error ?? 'Could not clear dinner')
         return
       }
-      setMeal(null)
+      setMeal(result.meal ?? null)
       setDraft('')
       setEditing(false)
     })
   }
 
   const hasDinner = Boolean(meal?.title?.trim())
+  const otherMeals = (
+    [
+      ['Breakfast', meal?.breakfastTitle],
+      ['Lunch', meal?.lunchTitle],
+      ['Snack', meal?.snackTitle],
+    ] as const
+  ).filter(([, title]) => title?.trim())
+  const hasAnyMeal = hasDinner || otherMeals.length > 0
 
   return (
     <article
       id={day.isToday ? 'today' : sectionId}
       className={cn(
         'week-meal-row surface-card overflow-hidden transition-colors',
-        day.isToday && 'border-l-[3px] border-l-amber-400',
+        day.isToday && 'border-l-[3px] border-l-primary-800',
         justSaved && 'meal-save-glow',
-        !hasDinner && !editing && 'border-dashed border-[#D4CFC6] bg-white/80'
+        !hasAnyMeal && !editing && 'border-dashed border-[#D4CFC6] bg-white/80'
       )}
     >
       <div className="flex items-start justify-between gap-3 border-b border-[#F0EBE3]/80 px-4 py-3 sm:px-5">
@@ -191,40 +197,47 @@ export function WeekMealRow({
                 <X className="h-4 w-4" />
                 Cancel
               </button>
-              {meal ? (
+              {hasDinner ? (
                 <button
                   type="button"
                   onClick={handleClear}
                   disabled={isPending}
                   className="text-sm font-medium text-red-700 hover:underline disabled:opacity-50"
                 >
-                  Clear night
+                  Remove dinner
                 </button>
               ) : null}
             </div>
           </div>
-        ) : hasDinner ? (
+        ) : hasAnyMeal ? (
           <div className="space-y-2">
-            {(meal?.breakfastTitle || meal?.lunchTitle) && (
+            {otherMeals.length > 0 ? (
               <div className="space-y-0.5 text-sm text-[#5C6478]">
-                {meal?.breakfastTitle ? (
-                  <p>
-                    <span className="font-medium text-primary-900/70">Breakfast · </span>
-                    {meal.breakfastTitle}
+                {otherMeals.map(([label, title]) => (
+                  <p key={label}>
+                    <span className="font-medium text-primary-900/70">{label} · </span>
+                    {title}
                   </p>
-                ) : null}
-                {meal?.lunchTitle ? (
-                  <p>
-                    <span className="font-medium text-primary-900/70">Lunch · </span>
-                    {meal.lunchTitle}
-                  </p>
-                ) : null}
+                ))}
               </div>
+            ) : null}
+            {hasDinner ? (
+              <>
+                <p className="font-serif text-xl font-medium leading-snug text-primary-900 sm:text-2xl">
+                  {meal!.title}
+                </p>
+                {meal!.specialSlots.includes('dinner') ? (
+                  <p className="inline-flex items-center gap-1 text-xs font-medium text-amber-800">
+                    <Star className="h-3 w-3 fill-amber-500 text-amber-500" aria-hidden />
+                    Special meal
+                  </p>
+                ) : (
+                  <p className="text-xs text-[#5C6478]">Dinner planned</p>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-[#5C6478]">No dinner yet</p>
             )}
-            <p className="font-serif text-xl font-medium leading-snug text-primary-900 sm:text-2xl">
-              {meal!.title}
-            </p>
-            <p className="text-xs text-[#5C6478]">Dinner planned</p>
           </div>
         ) : (
           <p className="text-sm text-[#5C6478]">

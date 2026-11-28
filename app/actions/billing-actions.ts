@@ -7,10 +7,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { stripe, STRIPE_CONFIG, validateStripeUrls } from '@/lib/stripe'
-import {
-  getUserSubscriptionStatus as getEffectiveSubscriptionStatus,
-  checkLegacyNoteLimit,
-} from '@/lib/subscription-utils'
+import { getUserSubscriptionStatus as getEffectiveSubscriptionStatus } from '@/lib/subscription-utils'
 
 /**
  * Create a Stripe checkout session for subscription upgrade
@@ -376,30 +373,6 @@ export async function getUserSubscriptionStatus(userId: string) {
       endsAt: null,
       trialEndsAt: null,
       accessSource: 'none' as const
-    }
-  }
-}
-
-/**
- * Check if user can create a legacy note (respects subscription limits)
- */
-export async function canCreateLegacyNote(userId: string): Promise<{
-  canCreate: boolean
-  current: number
-  limit: number
-  message?: string
-}> {
-  try {
-    const featureLimit = await checkLegacyNoteLimit(userId)
-    return featureLimit
-
-  } catch (error) {
-    console.error('Error checking legacy note limit:', error)
-    return {
-      canCreate: false,
-      current: 0,
-      limit: 3,
-      message: 'Error checking subscription limits'
     }
   }
 }

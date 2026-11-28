@@ -30,6 +30,19 @@ const nextConfig = {
   compress: true,
   poweredByHeader: false,
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: '/more', destination: '/settings#photos', permanent: false },
+      { source: '/more/:path*', destination: '/settings#photos', permanent: false },
+      { source: '/vault/:path*', destination: '/dashboard', permanent: false },
+      { source: '/vault', destination: '/dashboard', permanent: false },
+      { source: '/memories/:path*', destination: '/dashboard', permanent: false },
+      { source: '/memories', destination: '/dashboard', permanent: false },
+      { source: '/reflection', destination: '/dashboard', permanent: false },
+      { source: '/reflections/:path*', destination: '/dashboard', permanent: false },
+      { source: '/emergency-access', destination: '/', permanent: false },
+    ]
+  },
   async headers() {
     return [
       {
@@ -61,7 +74,7 @@ const nextConfig = {
           },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()'
+            value: 'camera=(), microphone=(self), geolocation=()'
           },
           {
             key: 'Content-Security-Policy',

@@ -32,23 +32,8 @@ const WEEK_ICON = (
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
   </svg>
 )
-const MORE_ICON = (
-  <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
-  </svg>
-)
-
-function isMoreActive(pathname: string) {
-  return (
-    pathname.startsWith('/more') ||
-    pathname.startsWith('/memories') ||
-    pathname.startsWith('/vault')
-  )
-}
-
 /**
- * Wall: Today · Lists · This week + gear (no More).
- * Phone: Today · Lists · This week · More.
+ * Today · Lists · This week on every device; wall adds a settings gear.
  */
 export function SimpleNav({
   profile,
@@ -78,22 +63,14 @@ export function SimpleNav({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const tabItems: AppTabItem[] = useMemo(() => {
-    const daily: AppTabItem[] = [
+  const tabItems: AppTabItem[] = useMemo(
+    () => [
       { name: 'Today', href: '/dashboard', icon: TODAY_ICON, isActive: pathname === '/dashboard' },
       { name: 'Lists', href: '/lists', icon: LISTS_ICON, isActive: pathname === '/lists' || pathname.startsWith('/lists/') },
       { name: 'This week', href: '/week', icon: WEEK_ICON, isActive: pathname === '/week' || pathname.startsWith('/week/') },
-    ]
-    if (!isWall) {
-      daily.push({
-        name: 'More',
-        href: '/more',
-        icon: MORE_ICON,
-        isActive: isMoreActive(pathname),
-      })
-    }
-    return daily
-  }, [pathname, isWall])
+    ],
+    [pathname]
+  )
 
   const GearButton = ({ className, onClick }: { className?: string; onClick?: () => void }) => (
     <button
@@ -157,15 +134,13 @@ export function SimpleNav({
         <p className="truncate text-xs text-[#5C6478]">{household?.name ?? 'Your household'}</p>
       </div>
       <div className="py-1">
-        {!isWall ? (
-          <Link
-            href="/more"
-            className="flex items-center gap-3 px-4 py-2 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
-            onClick={() => setIsDropdownOpen(false)}
-          >
-            More — memories
-          </Link>
-        ) : null}
+        <Link
+          href="/settings#photos"
+          className="flex items-center gap-3 px-4 py-2 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"
+          onClick={() => setIsDropdownOpen(false)}
+        >
+          Wall photos
+        </Link>
         <Link
           href="/settings#household"
           className="flex items-center gap-3 px-4 py-2 text-sm text-[#5C6478] hover:bg-[#F3EDE4]/50"

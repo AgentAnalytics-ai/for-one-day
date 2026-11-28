@@ -5,15 +5,17 @@ import { getCachedWeekMealsData } from '@/app/actions/meal-actions'
 import { PageHeader } from '@/components/ui/page-header'
 import { WeekCalendarView } from '@/components/planner/week-calendar-view'
 import { FocusView } from '@/components/planner/focus-view'
+import { parseScheduleViewMode } from '@/lib/calendar-view-utils'
 
 export const dynamic = 'force-dynamic'
 
 type WeekPageProps = {
-  searchParams: Promise<{ helper?: string }>
+  searchParams: Promise<{ helper?: string; view?: string }>
 }
 
 export default async function WeekPage({ searchParams }: WeekPageProps) {
   const sp = await searchParams
+  const view = parseScheduleViewMode(sp.view)
   const [weekData, scheduleData, listGlance] = await Promise.all([
     getCachedWeekMealsData(),
     getCachedWeekScheduleData(),
@@ -26,7 +28,7 @@ export default async function WeekPage({ searchParams }: WeekPageProps) {
         <PageHeader
           eyebrow={<span className="text-primary-900">This week</span>}
           title="Meals & schedule"
-          subtitle="Plan meals here. Events sync from Google Calendar — add or edit future events in Google, not in this app."
+          subtitle="Plan meals in week view. Switch to month for the full household calendar — coming up shows the next 30 days on the side."
         />
       </header>
 
@@ -35,6 +37,7 @@ export default async function WeekPage({ searchParams }: WeekPageProps) {
           weekData={weekData}
           scheduleData={scheduleData}
           listGlance={listGlance}
+          view={view}
           openDinnerHelper={sp.helper === '1'}
         />
       </div>

@@ -42,7 +42,7 @@ export default async function AcceptInvitePage({
         </h1>
         <p className="text-gray-600 mb-6 text-sm leading-relaxed">
           Sign in with the email that received this invite. If you already have a solo free home,
-          accepting will move you into this household — your memories stay with you.
+          accepting will move you into this household.
         </p>
         <div className="flex flex-col gap-3">
           <Link

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: '%s | For One Day'
   },
   description:
-    'Your family\'s daily plan for the kitchen wall — schedule, dinner, and lists at a glance. Save memories and keepsakes on your phone when you\'re ready. One Pro plan for your home.',
+    'Your family\'s daily plan for the kitchen wall — schedule, dinner, and lists at a glance, with family photos when it\'s idle. One Pro plan for your home.',
   applicationName: 'For One Day',
   alternates: {
     canonical: 'https://foroneday.app',
@@ -34,9 +34,7 @@ export const metadata: Metadata = {
     'household schedule app',
     'family to do list',
     'dinner planner family',
-    'family memories',
-    'keepsakes',
-    'memory journal',
+    'kitchen tablet photo frame',
   ],
   authors: [{ name: 'For One Day' }],
   creator: 'For One Day',
@@ -56,7 +54,7 @@ export const metadata: Metadata = {
     siteName: 'For One Day',
     title: 'For One Day — Know What Matters Today',
     description:
-      'Daily plan for your home — schedule, dinner, and lists on the kitchen wall. Memories and keepsakes on your phone.',
+      'Daily plan for your home — schedule, dinner, and lists on the kitchen wall, with family photos when it\'s idle.',
     images: [
       {
         url: '/og-image.png',
@@ -70,7 +68,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'For One Day — Know What Matters Today',
     description:
-      'Daily plan for your home. Save memories and keepsakes when you\'re ready.',
+      'Daily plan for your home — dinner, schedule, lists, and family photos on the kitchen wall.',
     images: ['/og-image.png'],
   },
   icons: {

@@ -4,6 +4,7 @@ import { cache } from 'react'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { householdHasSharedPlan, resolveFamilyId } from '@/lib/household'
+import { isMealSlot, type MealSlot } from '@/lib/meal-slots'
 
 export type ListItemKind = 'shopping' | 'todo'
 
@@ -221,6 +222,64 @@ export async function addListItem(
   }
 }
 
+/** The planned meal a grocery item was added for. */
+export type GroceryMealSource = { planDate: string; slot: MealSlot }
+
+/** list_items.meal_plan_date / meal_slot arrive with migration 015. */
+function isMissingMealSourceColumn(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false
+  if (error.code !== '42703' && error.code !== 'PGRST204') return false
+  return /meal_plan_date|meal_slot/.test(error.message ?? '')
+}
+
+export async function addShoppingItems(
+  titles: string[],
+  source?: GroceryMealSource
+): Promise<{ success: boolean; itemsAdded: number; error?: string }> {
+  try {
+    const unique = [...new Set(titles.map((t) => t.trim()).filter(Boolean))]
+    if (unique.length === 0) {
+      return { success: true, itemsAdded: 0 }
+    }
+
+    const { supabase, userId, familyId, canEdit } = await requireListAccess()
+    if (!canEdit) {
+      return { success: false, itemsAdded: 0, error: UPGRADE_MESSAGE }
+    }
+
+    const rows = unique.map((title) => ({
+      family_id: familyId,
+      kind: 'shopping' as const,
+      title,
+      created_by: userId,
+    }))
+    const tag =
+      source && isMealSlot(source.slot)
+        ? { meal_plan_date: source.planDate, meal_slot: source.slot }
+        : null
+
+    let { data, error } = await supabase
+      .from('list_items')
+      .insert(tag ? rows.map((r) => ({ ...r, ...tag })) : rows)
+      .select('id')
+    if (tag && isMissingMealSourceColumn(error)) {
+      ;({ data, error } = await supabase.from('list_items').insert(rows).select('id'))
+    }
+
+    if (error) {
+      return { success: false, itemsAdded: 0, error: error.message }
+    }
+
+    revalidatePath('/lists')
+    revalidatePath('/dashboard')
+
+    return { success: true, itemsAdded: data?.length ?? 0 }
+  } catch (error) {
+    console.error('addShoppingItems error:', error)
+    return { success: false, itemsAdded: 0, error: 'Failed to add items' }
+  }
+}
+
 export async function toggleListItem(
   id: string,
   done: boolean
@@ -273,5 +332,87 @@ export async function deleteListItem(id: string): Promise<{ success: boolean; er
   } catch (error) {
     console.error('deleteListItem error:', error)
     return { success: false, error: 'Failed to remove item' }
+  }
+}
+
+/** Unbought groceries for a planned meal: tagged to it, or (older items) matching its usual ingredients. */
+export async function getMealGroceriesOnList(
+  source: GroceryMealSource,
+  mealTitle: string
+): Promise<{ success: boolean; items: Array<{ id: string; title: string }> }> {
+  try {
+    const { supabase, familyId } = await requireListAccess()
+
+    const [tagged, open, cached] = await Promise.all([
+      supabase
+        .from('list_items')
+        .select('id, title')
+        .eq('family_id', familyId)
+        .eq('kind', 'shopping')
+        .eq('done', false)
+        .eq('meal_plan_date', source.planDate)
+        .eq('meal_slot', source.slot),
+      supabase
+        .from('list_items')
+        .select('id, title')
+        .eq('family_id', familyId)
+        .eq('kind', 'shopping')
+        .eq('done', false),
+      supabase
+        .from('meal_grocery_cache')
+        .select('items')
+        .eq('family_id', familyId)
+        .eq('meal_key', mealTitle.trim().toLowerCase().replace(/\s+/g, ' '))
+        .maybeSingle(),
+    ])
+
+    const byId = new Map<string, { id: string; title: string }>()
+    if (!tagged.error) for (const row of tagged.data ?? []) byId.set(row.id, row)
+
+    const usual = new Set(
+      (Array.isArray(cached.data?.items) ? (cached.data.items as string[]) : []).map((i) => i.trim().toLowerCase())
+    )
+    if (usual.size > 0) {
+      for (const row of open.data ?? []) {
+        if (usual.has(row.title.trim().toLowerCase())) byId.set(row.id, row)
+      }
+    }
+
+    return { success: true, items: [...byId.values()] }
+  } catch (error) {
+    console.error('getMealGroceriesOnList error:', error)
+    return { success: false, items: [] }
+  }
+}
+
+export async function deleteShoppingItems(
+  ids: string[]
+): Promise<{ success: boolean; removed: number; error?: string }> {
+  if (ids.length === 0) return { success: true, removed: 0 }
+  try {
+    const { supabase, familyId, canEdit } = await requireListAccess()
+    if (!canEdit) {
+      return { success: false, removed: 0, error: UPGRADE_MESSAGE }
+    }
+
+    const { data, error } = await supabase
+      .from('list_items')
+      .delete()
+      .in('id', ids.slice(0, 50))
+      .eq('family_id', familyId)
+      .eq('kind', 'shopping')
+      .eq('done', false)
+      .select('id')
+
+    if (error) {
+      return { success: false, removed: 0, error: error.message }
+    }
+
+    revalidatePath('/lists')
+    revalidatePath('/dashboard')
+    return { success: true, removed: data?.length ?? 0 }
+  } catch (error) {
+    console.error('deleteShoppingItems error:', error)
+    return { success: false, removed: 0, error: 'Failed to remove items' }
   }
 }
